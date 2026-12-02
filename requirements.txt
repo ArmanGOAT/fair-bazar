@@ -9,7 +9,8 @@ lxml>=5.0          # pandas.read_html: таблицы биржи
 xlrd>=2.0          # .xls от EIA (мировые цены)
 openpyxl>=3.1      # .xlsx Всемирного банка
 rapidfuzz>=3.6
-anthropic>=2.16
+statsmodels>=0.14  # тест Грейнджера (src/models/causality.py)
+# LLM — локальная Ollama (https://ollama.com): отдельный пакет не нужен, запросы через requests
 pydantic>=2.6
 fastapi>=0.110
 uvicorn>=0.29

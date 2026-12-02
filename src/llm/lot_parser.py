@@ -3,8 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
-from src.config import LLM_MODEL
-from src.llm.client import FALLBACK, get_client
+from src.llm.client import chat_json
 
 
 class LotInfo(BaseModel):
@@ -22,13 +21,5 @@ PROMPT = """Разбери название лота товарной биржи
 
 
 def parse_lot_with_llm(lot_name: str) -> LotInfo:
-    response = get_client().beta.messages.parse(
-        model=LLM_MODEL,
-        max_tokens=4000,
-        messages=[{"role": "user", "content": PROMPT.format(lot_name=lot_name)}],
-        output_format=LotInfo,
-        **FALLBACK,
-    )
-    if response.stop_reason == "refusal" or response.parsed_output is None:
-        raise ValueError(f"LLM не разобрал лот: {lot_name}")
-    return response.parsed_output
+    """Ответ модели проверяется схемой LotInfo (при ошибке — один повтор, см. client.chat_json)."""
+    return chat_json([{"role": "user", "content": PROMPT.format(lot_name=lot_name)}], LotInfo)

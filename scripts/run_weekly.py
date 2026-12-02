@@ -1,7 +1,7 @@
 """Еженедельный запуск: признаки -> справедливая цена -> аномалии -> прогноз -> тревоги -> LLM.
 
     python -m scripts.run_weekly             # без LLM
-    python -m scripts.run_weekly --explain   # + LLM-карточки по тревогам (тратит деньги на API)
+    python -m scripts.run_weekly --explain   # + LLM-карточки по тревогам (локальная Ollama, без внешних API)
 """
 import sys
 

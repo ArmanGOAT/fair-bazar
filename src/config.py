@@ -1,4 +1,5 @@
 """Настройки проекта: пути, товары, пороги. Всё, что меняется руками, — здесь."""
+import os
 from pathlib import Path
 
 # ---------- Пути ----------
@@ -105,6 +106,11 @@ SYNC_FLAG = 0.5          # половина продавцов подняла ц
 SHARE_DAYS = 28          # за сколько дней считаем долю рынка
 OBLIGATION_DAYS = 7      # за сколько дней проверяем обязанность выставлять товар
 
-# ---------- LLM ----------
-LLM_MODEL = "claude-opus-5-5"
-PROMPT_VERSION = "v1"  # меняйте при каждой правке промптов — попадает в карточки
+# ---------- LLM (локальная Ollama, без внешних API) ----------
+# Установка: https://ollama.com, затем `ollama pull gemma3:12b` и `ollama pull bge-m3`.
+# Любую настройку можно поменять переменной окружения, например LLM_MODEL=llama3.1:8b (запасная модель).
+OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
+LLM_MODEL = os.environ.get("LLM_MODEL", "gemma3:12b")     # текст и JSON, понимает русский и узбекский
+EMBED_MODEL = os.environ.get("EMBED_MODEL", "bge-m3")     # эмбеддинги для поиска новостей
+LLM_TIMEOUT = int(os.environ.get("LLM_TIMEOUT", "120"))   # секунд на один запрос
+PROMPT_VERSION = "v4-ollama"  # меняйте при каждой правке промптов — попадает в карточки
