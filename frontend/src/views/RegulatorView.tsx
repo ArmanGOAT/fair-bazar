@@ -135,6 +135,9 @@ export function RegulatorView({ data }: { data: Item[] }) {
 
           <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <h2 className="text-lg font-semibold">{t.sellers}</h2>
+            {sellers.shares.length === 0 ? (
+              <p className="mt-3 rounded-lg bg-page px-4 py-3 text-sm text-muted">{t.noSellers}</p>
+            ) : (<>
             <div className="mt-4 overflow-x-auto">
               <table className="w-full text-sm min-w-[560px]">
                 <thead>
@@ -187,6 +190,7 @@ export function RegulatorView({ data }: { data: Item[] }) {
             ) : (
               <p className="mt-4 text-sm text-ok">{t.noFlags}</p>
             )}
+            </>)}
           </section>
         </div>
 

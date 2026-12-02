@@ -6,11 +6,11 @@ import { fmtDate, useLang } from "@/lib/i18n";
 import { statusOf } from "@/lib/products";
 import { TrafficCard } from "@/components/TrafficCard";
 import { ArrowRight, Info } from "@/components/Icons";
-import { DemoBadge } from "@/components/DemoBadge";
+import { SourceBadge } from "@/components/SourceBadge";
 
-export function HomeView({ items, demo }: { items: { product: ProductId; row: IndexRow }[]; demo: boolean }) {
+export function HomeView({ items, source }: { items: { product: ProductId; row: IndexRow }[]; source: string }) {
   const { lang, t } = useLang();
-  const week = items[0]?.row.week;
+  const week = items.map((i) => i.row.week).sort().at(-1) ?? "";
   const counts = { green: 0, yellow: 0, red: 0 };
   items.forEach((i) => counts[statusOf(i.row)]++);
 
@@ -22,7 +22,7 @@ export function HomeView({ items, demo }: { items: { product: ProductId; row: In
             <span>
               {t.heroWeek} <b className="text-ink">{week && fmtDate(week, lang)}</b>
             </span>
-            {demo && <DemoBadge />}
+            <SourceBadge source={source} />
           </div>
           <h1 className="mt-3 text-4xl sm:text-5xl font-bold tracking-tight">{t.heroTitle}</h1>
           <p className="mt-4 max-w-2xl text-[17px] leading-relaxed text-muted">{t.heroLead}</p>
@@ -43,7 +43,7 @@ export function HomeView({ items, demo }: { items: { product: ProductId; row: In
       <section className="mx-auto max-w-6xl px-4 -mt-0 py-8">
         <div className="grid gap-5 md:grid-cols-3">
           {items.map((i) => (
-            <TrafficCard key={i.product} product={i.product} row={i.row} />
+            <TrafficCard key={i.product} product={i.product} row={i.row} latestWeek={week} />
           ))}
         </div>
 

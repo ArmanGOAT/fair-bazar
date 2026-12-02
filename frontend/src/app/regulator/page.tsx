@@ -12,3 +12,6 @@ export default async function RegulatorPage() {
   );
   return <RegulatorView data={data} />;
 }
+
+// Перечитываем данные из API раз в минуту (и подхватываем API, если при сборке он был выключен).
+export const revalidate = 60;

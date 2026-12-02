@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getCard, getIndex, isDemo } from "@/lib/api";
+import { getCard, getIndex, dataSource } from "@/lib/api";
 import { PRODUCT_IDS } from "@/lib/products";
 import type { ProductId } from "@/lib/types";
 import { ProductView } from "@/views/ProductView";
@@ -15,5 +15,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const rows = await getIndex(product);
   const latest = rows[rows.length - 1];
   const card = await getCard(product, latest.week);
-  return <ProductView product={product} rows={rows} card={card} demo={isDemo} />;
+  return <ProductView product={product} rows={rows} card={card} source={await dataSource()} />;
 }
+
+// Перечитываем данные из API раз в минуту (и подхватываем API, если при сборке он был выключен).
+export const revalidate = 60;

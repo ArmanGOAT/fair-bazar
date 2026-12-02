@@ -1,34 +1,61 @@
-// Единая точка доступа к данным. Сейчас — демо-данные из mock.ts.
-// Когда команда поднимет FastAPI, задайте NEXT_PUBLIC_API_URL (например http://127.0.0.1:8000)
-// в frontend/.env.local — и сайт возьмёт реальные цифры с тех же эндпоинтов.
-import { MOCK_CARDS, MOCK_INDEX, MOCK_SELLERS } from "./mock";
+// Единая точка доступа к данным. Порядок:
+// 1) NEXT_PUBLIC_API_URL задан и API отвечает — живые данные из FastAPI (src/api/main.py);
+// 2) иначе — снимок реальных данных src/data/snapshot.json (лежит в git, обновляется `npm run snapshot`).
+// Так сайт после `git clone` показывает те же реальные цифры, что и у команды, без Python и API.
+import snapshotJson from "@/data/snapshot.json";
 import type { Card, IndexRow, ProductId, SellersResponse } from "./types";
+
+type Snapshot = {
+  generated_at: string;
+  index: Record<ProductId, IndexRow[]>;
+  cards: Record<ProductId, Card | null>;
+  sellers: Record<ProductId, SellersResponse>;
+};
+const snapshot = snapshotJson as unknown as Snapshot;
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 async function get<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 3600 } });
+  const res = await fetch(`${API_URL}${path}`, { next: { revalidate: 300 } });
   if (!res.ok) throw new Error(`API ${path}: ${res.status}`);
   return res.json() as Promise<T>;
 }
 
-export const isDemo = !API_URL;
+async function apiAlive(): Promise<boolean> {
+  if (!API_URL) return false;
+  try {
+    // Не кэшируем: если API упал, сразу переходим на снимок, а не ждём 5 минут.
+    const res = await fetch(`${API_URL}/health`, { cache: "no-store", signal: AbortSignal.timeout(1500) });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Откуда данные: "api" — живые, иначе дата снимка (YYYY-MM-DD). */
+export async function dataSource(): Promise<"api" | string> {
+  return (await apiAlive()) ? "api" : snapshot.generated_at;
+}
 
 export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow[]> {
-  if (!API_URL) return MOCK_INDEX[product].slice(-weeks);
+  if (!(await apiAlive())) return snapshot.index[product].slice(-weeks);
   return get<IndexRow[]>(`/index/${product}?weeks=${weeks}`);
 }
 
 export async function getCard(product: ProductId, week: string): Promise<Card | null> {
-  if (!API_URL) return MOCK_CARDS[product];
+  if (!(await apiAlive())) return snapshot.cards[product];
   try {
     return await get<Card>(`/cards/${product}/${week}`);
   } catch {
-    return null; // карточки может не быть: LLM запускают только при тревоге
+    return null; // нет данных за неделю
   }
 }
 
 export async function getSellers(product: ProductId): Promise<SellersResponse> {
-  if (!API_URL) return MOCK_SELLERS[product];
-  return get<SellersResponse>(`/sellers/${product}`);
+  if (!(await apiAlive())) return snapshot.sellers[product];
+  try {
+    return await get<SellersResponse>(`/sellers/${product}`);
+  } catch {
+    return { shares: [], flags: [] };
+  }
 }
