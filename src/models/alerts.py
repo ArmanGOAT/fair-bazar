@@ -1,7 +1,7 @@
 """Правило тревоги. Это код, а не модель: пороги видны и меняются в config.ALERT_THRESHOLDS."""
 import pandas as pd
 
-from src.config import ALERT_THRESHOLDS
+from src.config import ALERT_THRESHOLDS, EARLY_WARNING_INDEX
 
 
 def alert_reasons(art_index: float, index_prev: float, anomaly_pctl: float, prob_exit: float, audience: str) -> list[str]:
@@ -14,6 +14,8 @@ def alert_reasons(art_index: float, index_prev: float, anomaly_pctl: float, prob
         reasons.append("необычное поведение рынка")
     if prob_exit >= limits["prob_exit"]:
         reasons.append(f"вероятность выхода за коридор {prob_exit:.0%}")
+    if EARLY_WARNING_INDEX <= art_index < limits["index"] and art_index > index_prev:
+        reasons.append(f"ранний сигнал: индекс {art_index:.0%} и растёт")
     return reasons
 
 

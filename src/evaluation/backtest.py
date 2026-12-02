@@ -24,3 +24,10 @@ def walk_forward(weekly: pd.DataFrame, product: str, start: str, step: int = 4, 
         else:
             results.append(fair_price.predict(model, current))
     return pd.concat(results, ignore_index=True)
+
+
+def product_backtest(weekly: pd.DataFrame, product: str, start: str, step: int = 4) -> pd.DataFrame:
+    """Бэктест тем методом, который выбран для товара в config.FAIR_PRICE_METHOD."""
+    from src.config import FAIR_PRICE_METHOD
+
+    return walk_forward(weekly, product, start, step, baseline=FAIR_PRICE_METHOD[product] == "baseline")

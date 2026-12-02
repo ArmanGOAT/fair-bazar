@@ -8,19 +8,25 @@ import sys
 import numpy as np
 import pandas as pd
 
-from src.config import PRODUCTS
+from src.config import FAIR_PRICE_METHOD, PRODUCTS
 from src.models import alerts, anomalies, fair_price, forecast, sellers
 from src.pipelines import build_features, digests, external
 from src.pipelines.storage import load_table, save_table, table_exists
 
 
 def fair_price_table(weekly: pd.DataFrame) -> pd.DataFrame:
-    """Коридор и индекс по всем неделям. Для истории это «в выборке»; честная проверка — в run_evaluate."""
+    """Коридор и индекс по всем неделям выбранным для товара методом (config.FAIR_PRICE_METHOD).
+    Для истории это «в выборке»; честная проверка — в run_evaluate."""
     parts = []
     for product in PRODUCTS:
         df = weekly[weekly["product"] == product]
-        model = fair_price.fit(df[fair_price.clean_weeks(df, product)])
-        parts.append(fair_price.predict(model, df))
+        train = df[fair_price.clean_weeks(df, product)]
+        if FAIR_PRICE_METHOD[product] == "baseline":
+            part = fair_price.baseline_predict(train, df)
+        else:
+            part = fair_price.predict(fair_price.fit(train), df)
+        part["method"] = FAIR_PRICE_METHOD[product]
+        parts.append(part)
     return pd.concat(parts, ignore_index=True)
 
 

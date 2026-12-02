@@ -10,7 +10,7 @@ from src.evaluation import metrics
 from src.evaluation.backtest import walk_forward
 from src.evaluation.report import save_metrics
 from src.evaluation.synthetic import inject
-from src.models import anomalies, fair_price, forecast
+from src.models import anomalies, early_warning, fair_price, forecast
 from src.pipelines.lot_names import parse_lot_name
 from src.pipelines.storage import load_table
 from src.config import GOLDEN_DIR
@@ -36,6 +36,12 @@ def evaluate_fair_price(weekly: pd.DataFrame) -> dict:
                      "model": metrics.alerts_per_year(clean_m["art_index"] >= ALERT_INDEX),
                      "baseline": metrics.alerts_per_year(clean_b["art_index"] >= ALERT_INDEX),
                      "target": "≤ 1"})
+        model_alarms = metrics.alerts_per_year(clean_m["art_index"] >= ALERT_INDEX)
+        base_alarms = metrics.alerts_per_year(clean_b["art_index"] >= ALERT_INDEX)
+        model_cov = metrics.coverage(clean_m["price"], clean_m["low"], clean_m["high"])
+        model_ok = model_alarms <= base_alarms and 0.85 <= model_cov <= 0.99
+        rows.append({"metric": f"{product}: рекомендуемый метод", "model": "model" if model_ok else "baseline",
+                     "target": "сверить с config.FAIR_PRICE_METHOD"})
         if product in REGULATOR_ACTIONS:
             event = REGULATOR_ACTIONS[product]
             rows.append({"metric": f"{product}: опережение регулятора, недель",
@@ -119,6 +125,7 @@ def main() -> None:
     backtests = evaluate_fair_price(weekly)
     evaluate_anomalies(weekly)
     evaluate_forecast(weekly, backtests)
+    save_metrics("E_early_warning", early_warning.evaluate(weekly))
     print(open("reports/SUMMARY.md", encoding="utf-8").read())
 
 
