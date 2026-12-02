@@ -45,6 +45,7 @@ T = {
         "complain_text": "Прошу проверить рост цены на {product} на бирже за неделю {week}. Текущая цена {price} сум/т при нормальном уровне до {norm} сум/т.",
         "back": "← Все товары",
         "lang": "Язык",
+        "footer": "Fair Bazar — независимый проект-прототип, не связан с биржей УзРТСБ и не является официальным сайтом. Индекс показывает часть цены, которую не объясняют внешние факторы; это не доказательство нарушения.",
     },
     "uz": {
         "title": "Narx adolatlimi?",
@@ -72,6 +73,7 @@ T = {
         "complain_text": "{product} narxining bir hafta ichida ({week}) birjada oshishini tekshirishingizni so'raymiz. Joriy narx {price} so'm/t, me'yoriy daraja {norm} so'm/t gacha.",
         "back": "← Barcha mahsulotlar",
         "lang": "Til",
+        "footer": "Fair Bazar — mustaqil prototip loyiha, UzRTSB birjasi bilan bog'liq emas va rasmiy sayt emas. Indeks narxning tashqi omillar tushuntirmaydigan qismini ko'rsatadi; bu qoidabuzarlik isboti emas.",
     },
 }
 
@@ -87,15 +89,39 @@ CSS = """
   --fb-green: #2e9e5b;
   --fb-yellow: #e0a100;
   --fb-red: #d64545;
-  --fb-ink: #1d2433;
-  --fb-muted: #5f6b7a;
+  --fb-navy: #0b2a4a;
+  --fb-blue: #1565c0;
+  --fb-bg: #f3f6fb;
+  --fb-ink: #1b2535;
+  --fb-muted: #5b6878;
   --fb-card: #ffffff;
-  --fb-line: #e4e8ee;
-  --fb-radius: 14px;
+  --fb-line: #dde4ee;
+  --fb-radius: 10px;
   --fb-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 html, body, [class*="css"], .stApp { font-family: var(--fb-font); color: var(--fb-ink); }
-.block-container { padding-top: 2rem; padding-bottom: 3rem; max-width: 880px; }
+.stApp { background: var(--fb-bg); }
+.block-container { padding-top: 0; padding-bottom: 3rem; max-width: 1000px; }
+
+/* шапка в стиле биржевого портала: тёмно-синяя полоса */
+.fb-topbar {
+  background: var(--fb-navy);
+  color: #fff;
+  margin: 0 -1rem 1.5rem;
+  padding: 14px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.fb-brand { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.02em; }
+.fb-brand span { opacity: 0.6; font-weight: 500; margin-left: 8px; font-size: 0.9rem; }
+.fb-week { font-size: 0.9rem; opacity: 0.85; }
+
+/* таблица-список товаров под карточками */
+.fb-table { width: 100%; border-collapse: collapse; background: var(--fb-card); border-radius: var(--fb-radius); overflow: hidden; border: 1px solid var(--fb-line); font-size: 0.95rem; }
+.fb-table th { background: #eaf0f8; color: var(--fb-navy); text-align: left; padding: 10px 12px; font-weight: 700; }
+.fb-table td { padding: 10px 12px; border-top: 1px solid var(--fb-line); }
+
+/* подвал с дисклеймером */
+.fb-footer { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--fb-line); color: var(--fb-muted); font-size: 0.85rem; line-height: 1.5; }
 h1 { font-size: 2.1rem !important; font-weight: 800 !important; letter-spacing: -0.02em; margin-bottom: 0.25rem !important; }
 h2, h3 { font-weight: 700 !important; letter-spacing: -0.01em; }
 p, li { font-size: 1.02rem; line-height: 1.55; }
@@ -189,8 +215,6 @@ def fmt_mln(value: float) -> str:
 
 def render_home(index_df: pd.DataFrame, t: dict) -> None:
     st.title(t["title"])
-    last_week = index_df["week"].max()
-    st.caption(f"{t['week']}: {pd.Timestamp(last_week):%d.%m.%Y}")
     st.write(t["cards_title"])
 
     cols = st.columns(len(PRODUCTS))
@@ -284,6 +308,12 @@ def main() -> None:
     t = T[lang]
 
     index_df, is_demo = load_index()
+    last_week = pd.Timestamp(index_df["week"].max()).strftime("%d.%m.%Y")
+    st.markdown(
+        f"<div class='fb-topbar'><div class='fb-brand'>Fair Bazar<span>market monitor</span></div>"
+        f"<div class='fb-week'>{t['week']}: {last_week}</div></div>",
+        unsafe_allow_html=True,
+    )
     if is_demo:
         st.warning(t["demo"])
 
@@ -291,6 +321,8 @@ def main() -> None:
         render_product(index_df, st.session_state["product"], t)
     else:
         render_home(index_df, t)
+
+    st.markdown(f"<div class='fb-footer'>{t['footer']}</div>", unsafe_allow_html=True)
 
 
 main()
