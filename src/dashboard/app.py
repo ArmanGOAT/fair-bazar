@@ -86,34 +86,35 @@ COLOR = {"green": "#2e9e5b", "yellow": "#e0a100", "red": "#d64545"}
 CSS = """
 <style>
 :root {
-  --fb-green: #2e9e5b;
-  --fb-yellow: #e0a100;
-  --fb-red: #d64545;
-  --fb-navy: #0b2a4a;
-  --fb-blue: #1565c0;
-  --fb-bg: #f3f6fb;
-  --fb-ink: #1b2535;
-  --fb-muted: #5b6878;
+  --fb-green: #3d8b5f;
+  --fb-yellow: #c99a2e;
+  --fb-red: #b9473a;
+  --fb-accent: #c2673f;
+  --fb-bg: #faf8f4;
+  --fb-ink: #1f1d1a;
+  --fb-muted: #7a736a;
   --fb-card: #ffffff;
-  --fb-line: #dde4ee;
-  --fb-radius: 10px;
-  --fb-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fb-line: #ebe6dd;
+  --fb-radius: 18px;
+  --fb-font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fb-serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Times New Roman", serif;
 }
 html, body, [class*="css"], .stApp { font-family: var(--fb-font); color: var(--fb-ink); }
 .stApp { background: var(--fb-bg); }
-.block-container { padding-top: 0; padding-bottom: 3rem; max-width: 1000px; }
+.block-container { padding-top: 0; padding-bottom: 4rem; max-width: 960px; }
 
 /* шапка в стиле биржевого портала: тёмно-синяя полоса */
 .fb-topbar {
-  background: var(--fb-navy);
-  color: #fff;
-  margin: 0 -1rem 1.5rem;
-  padding: 14px 20px;
-  display: flex; align-items: center; justify-content: space-between;
+  background: transparent;
+  color: var(--fb-ink);
+  border-bottom: 1px solid var(--fb-line);
+  margin: 0 0 2.2rem;
+  padding: 22px 4px 16px;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
 }
-.fb-brand { font-weight: 800; font-size: 1.1rem; letter-spacing: 0.02em; }
-.fb-brand span { opacity: 0.6; font-weight: 500; margin-left: 8px; font-size: 0.9rem; }
-.fb-week { font-size: 0.9rem; opacity: 0.85; }
+.fb-brand { font-family: var(--fb-serif); font-weight: 600; font-size: 1.35rem; letter-spacing: -0.01em; }
+.fb-brand span { font-family: var(--fb-font); color: var(--fb-muted); font-weight: 400; margin-left: 10px; font-size: 0.9rem; }
+.fb-week { font-size: 0.88rem; color: var(--fb-muted); }
 
 /* таблица-список товаров под карточками */
 .fb-table { width: 100%; border-collapse: collapse; background: var(--fb-card); border-radius: var(--fb-radius); overflow: hidden; border: 1px solid var(--fb-line); font-size: 0.95rem; }
@@ -122,8 +123,8 @@ html, body, [class*="css"], .stApp { font-family: var(--fb-font); color: var(--f
 
 /* подвал с дисклеймером */
 .fb-footer { margin-top: 32px; padding-top: 14px; border-top: 1px solid var(--fb-line); color: var(--fb-muted); font-size: 0.85rem; line-height: 1.5; }
-h1 { font-size: 2.1rem !important; font-weight: 800 !important; letter-spacing: -0.02em; margin-bottom: 0.25rem !important; }
-h2, h3 { font-weight: 700 !important; letter-spacing: -0.01em; }
+h1 { font-family: var(--fb-serif) !important; font-size: 2.6rem !important; font-weight: 500 !important; letter-spacing: -0.02em; line-height: 1.15 !important; margin-bottom: 0.4rem !important; }
+h2, h3 { font-family: var(--fb-serif) !important; font-weight: 500 !important; letter-spacing: -0.01em; }
 p, li { font-size: 1.02rem; line-height: 1.55; }
 .stCaption, [data-testid="stCaptionContainer"] { color: var(--fb-muted) !important; font-size: 0.95rem !important; }
 #MainMenu, footer, header[data-testid="stHeader"] { visibility: hidden; height: 0; }
@@ -132,25 +133,29 @@ p, li { font-size: 1.02rem; line-height: 1.55; }
 .fb-card {
   background: var(--fb-card);
   border: 1px solid var(--fb-line);
-  border-left: 8px solid var(--fb-muted);
   border-radius: var(--fb-radius);
-  padding: 18px 18px 16px;
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
-  margin-bottom: 10px;
-  min-height: 150px;
+  padding: 22px 22px 20px;
+  box-shadow: 0 1px 2px rgba(31, 29, 26, 0.04), 0 8px 24px rgba(31, 29, 26, 0.04);
+  margin-bottom: 12px;
+  min-height: 170px;
+  position: relative;
 }
-.fb-card.green { border-left-color: var(--fb-green); }
-.fb-card.yellow { border-left-color: var(--fb-yellow); }
-.fb-card.red { border-left-color: var(--fb-red); }
-.fb-name { font-size: 1.25rem; font-weight: 700; }
-.fb-verdict { font-size: 1.05rem; font-weight: 700; margin-top: 4px; }
+.fb-card::before {
+  content: ""; position: absolute; left: 22px; top: 22px;
+  width: 8px; height: 8px; border-radius: 50%; background: var(--fb-muted);
+}
+.fb-card.green::before { background: var(--fb-green); }
+.fb-card.yellow::before { background: var(--fb-yellow); }
+.fb-card.red::before { background: var(--fb-red); }
+.fb-name { font-family: var(--fb-serif); font-size: 1.35rem; font-weight: 500; padding-left: 20px; }
+.fb-verdict { font-size: 0.98rem; font-weight: 600; margin-top: 10px; }
 .fb-verdict.green { color: var(--fb-green); }
-.fb-verdict.yellow { color: #a87a00; }
+.fb-verdict.yellow { color: #8f6a12; }
 .fb-verdict.red { color: var(--fb-red); }
-.fb-note { color: var(--fb-muted); font-size: 0.95rem; margin-top: 8px; line-height: 1.45; }
+.fb-note { color: var(--fb-muted); font-size: 0.92rem; margin-top: 10px; line-height: 1.5; }
 
 /* полоска «из чего цена» */
-.fb-split { display: flex; height: 40px; border-radius: 10px; overflow: hidden; font-weight: 700; color: #fff; font-size: 0.98rem; }
+.fb-split { display: flex; height: 44px; border-radius: 999px; overflow: hidden; font-weight: 600; color: #fff; font-size: 0.95rem; }
 .fb-split > div { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 .fb-normal { background: var(--fb-green); }
 .fb-excess { background: var(--fb-red); }
@@ -161,8 +166,11 @@ p, li { font-size: 1.02rem; line-height: 1.55; }
 
 /* кнопки */
 .stButton > button, [data-testid="stLinkButton"] a, [data-testid="stPopover"] button {
-  border-radius: 10px !important; font-weight: 600 !important; min-height: 44px;
+  border-radius: 999px !important; font-weight: 500 !important; min-height: 44px;
+  border: 1px solid var(--fb-line) !important; background: var(--fb-card) !important; color: var(--fb-ink) !important;
+  box-shadow: none !important;
 }
+.stButton > button:hover, [data-testid="stLinkButton"] a:hover { border-color: var(--fb-accent) !important; color: var(--fb-accent) !important; }
 
 /* телефон */
 @media (max-width: 640px) {
