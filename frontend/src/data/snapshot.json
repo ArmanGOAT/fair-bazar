@@ -8336,34 +8336,22 @@
   "propane": {
    "product": "propane",
    "week": "2026-11-23",
-   "verdict": "есть необъяснённая часть цены",
-   "explanation_ru": "Цена 11.60 млн сумов за тонну, нормальная — до 11.41 млн. Из каждых 100 сумов цены 2 не объясняются мировой ценой, курсом и сезоном. Это автоматический расчёт; проверку новостей делает ИИ-агент.",
-   "explanation_uz": "Цена 11.60 млн сумов за тонну, нормальная — до 11.41 млн. Из каждых 100 сумов цены 2 не объясняются мировой ценой, курсом и сезоном. Это автоматический расчёт; проверку новостей делает ИИ-агент.",
+   "verdict": "частично",
+   "explanation_ru": "Цена пропана на UZEX на неделе 2026-11-23 достигла 11.6 млн сум/т, превысив установленный нормативный коридор в 11.41 млн сум/т. Необъяснённая часть цены составила 1.6%, что указывает на факторы, не связанные с базовой ценой.  Мировая цена с доставкой снизилась на 13.0%, а курс доллара вырос на 1.4%, что частично компенсирует снижение мировой цены.  Рост цены, вероятно, связан с введением потолка цен на сжиженный газ, о чём сообщалось 12 января 2026 года.  Проверка признает, что рост цены частично объясняется внешними факторами и мерами регулирования.",
+   "explanation_uz": "Propanning UZEX bozori narxining 2026-yil 23-noyabr haftasida 11.6 mln so‘m/tonna darajasiga yetgani aniqlangan bo‘lib, bu belgilangan me’yoriy koridorning 11.41 mln so‘m/tonnadan yuqori ko‘rsatkich hisoblanadi. Narxning izohlanmagan qismi 1.6% ni tashkil qiladi, bu esa asosiy narx bilan bog‘liq bo‘lmagan omillarga ishora qiladi. Dunyo bozori yetkazib berish narxi 13.0% pasaygan bo‘lsa-da, dollarning kursi 1.4% ga oshgan, bu esa dunyo bozori pasayishini qisman qoplaydi. Narxning oshishi, ehtimol, 2026-yil 12-yanvar kuni e’lon qilingan suyuqlashtirilgan gaz sotuvi bo‘yicha narx chegarasining joriy etilishi bilan bog‘liqdir. Tekshirish narxning oshishi tashqi omillar va tartibga solish choralarining qisman ta’sirini anglatadi.",
    "causes": [
     {
-     "cause_ru": "Мировая цена с доставкой за месяц",
-     "cause_uz": "Jahon narxi (yetkazib berish bilan), oy davomida",
-     "change": "-13%",
-     "explains": false
-    },
-    {
-     "cause_ru": "Курс доллара за месяц",
-     "cause_uz": "Dollar kursi, oy davomida",
-     "change": "+1%",
-     "explains": false
-    },
-    {
-     "cause_ru": "Запрет экспорта у соседей",
-     "cause_uz": "Qo‘shnilarda eksport taqiqi",
-     "change": "нет",
+     "cause_ru": "Потолок цены: Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены заявок импортёров и производителей.",
+     "cause_uz": "Потолок цены: Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены заявок импортёров и производителей.",
+     "change": "",
      "explains": false
     }
    ],
    "sources": [
     {
-     "title": "Биржа UZEX: недельные котировки",
-     "url": "https://uzex.uz/ru/Quote/QuotesDynamics",
-     "date": "2026-11-23"
+     "title": "Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены…",
+     "url": "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+     "date": "2026-01-12"
     }
    ]
   },

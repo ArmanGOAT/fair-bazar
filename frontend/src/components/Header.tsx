@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/i18n";
@@ -9,6 +10,12 @@ import { Logo } from "./Icons";
 export function Header() {
   const { lang, setLang, t } = useLang();
   const path = usePathname();
+  const navRef = useRef<HTMLDivElement>(null);
+
+  // На телефоне меню прокручивается вбок: показываем активный пункт, даже если он в конце списка
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [path]);
 
   const links = [
     { href: "/", label: t.navHome },
@@ -53,13 +60,14 @@ export function Header() {
       </div>
 
       <nav className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-2 flex overflow-x-auto">
+        <div ref={navRef} className="mx-auto max-w-6xl px-2 flex overflow-x-auto [scrollbar-width:none]">
           {links.map((l) => {
             const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
+                aria-current={active ? "page" : undefined}
                 className={`px-3 py-3 text-sm whitespace-nowrap border-b-2 transition-colors ${
                   active ? "border-navy text-navy font-semibold" : "border-transparent text-muted hover:text-ink"
                 }`}

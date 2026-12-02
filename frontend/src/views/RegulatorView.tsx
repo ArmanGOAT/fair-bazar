@@ -213,8 +213,9 @@ export function RegulatorView({ data }: { data: Item[] }) {
             <h3 className="mt-5 text-sm font-semibold">{t.sources}</h3>
             <ul className="mt-2 space-y-2 text-sm">
               {card.sources.map((src) => (
-                <li key={src.title} className="border-l-2 border-line pl-3">
-                  <div>{src.title}</div>
+                <li key={src.url + src.title} className="border-l-2 border-line pl-3">
+                  <a href={src.url} target="_blank" rel="noopener noreferrer"
+                    className="text-navy underline-offset-4 hover:underline">{src.title}</a>
                   <div className="text-xs text-muted num">{fmtShortDate(src.date)}</div>
                 </li>
               ))}

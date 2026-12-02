@@ -65,3 +65,9 @@ export interface SellersResponse {
   shares: SellerShare[];
   flags: SellerFlag[];
 }
+
+/** POST /ask — «Спросить ИИ». mode: "llm" — ответила локальная модель, "auto" — модель выключена, сводка кодом. */
+export interface AskResponse {
+  answer: string;
+  mode: "llm" | "auto";
+}
