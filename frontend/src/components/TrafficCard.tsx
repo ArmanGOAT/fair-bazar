@@ -3,31 +3,36 @@
 import Link from "next/link";
 import type { IndexRow, ProductId } from "@/lib/types";
 import { PRODUCTS, statusOf } from "@/lib/products";
-import { fmtMln, useLang } from "@/lib/i18n";
+import { fmtDate, fmtMln, useLang } from "@/lib/i18n";
 import { ArrowRight, ProductIcon } from "./Icons";
-import { STATUS_STYLE, StatusBadge, TrafficLight } from "./Status";
+import { STATUS_STYLE, StatusBadge } from "./Status";
 import { PriceSplitBar } from "./PriceSplitBar";
 
-export function TrafficCard({ product, row }: { product: ProductId; row: IndexRow }) {
+export function TrafficCard({ product, row, latestWeek }: { product: ProductId; row: IndexRow; latestWeek: string }) {
   const { lang, t } = useLang();
   const status = statusOf(row);
   const s = STATUS_STYLE[status];
   const extra = Math.round(row.art_index * 100);
   const name = lang === "ru" ? PRODUCTS[product].ru : PRODUCTS[product].uz;
+  // Товар давно не торговался (например, мука на бирже — с 08.2025): честно пишем дату последних торгов.
+  const weeksBehind = Math.round((Date.parse(latestWeek) - Date.parse(row.week)) / (7 * 864e5));
+  const stale = weeksBehind > 4;
 
   return (
     <Link
       href={`/product/${product}`}
       className={`group flex flex-col rounded-xl bg-surface border border-line border-t-4 ${s.top} p-5 shadow-sm hover:shadow-md transition-shadow`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="w-10 h-10 rounded-lg bg-navy-soft text-navy grid place-items-center">
-            <ProductIcon name={PRODUCTS[product].icon} className="w-5 h-5" />
-          </span>
-          <h3 className="font-semibold text-lg">{name}</h3>
+      <div className="flex items-center gap-3">
+        <span className="w-10 h-10 rounded-lg bg-navy-soft text-navy grid place-items-center">
+          <ProductIcon name={PRODUCTS[product].icon} className="w-5 h-5" />
+        </span>
+        <div className="min-w-0">
+          <h3 className="font-semibold text-lg leading-tight">{name}</h3>
+          <div className={`text-xs mt-0.5 ${stale ? "text-warn font-medium" : "text-muted"}`}>
+            {stale ? t.noTradesSince : t.tradesOn} {fmtDate(row.week, lang)}
+          </div>
         </div>
-        <TrafficLight status={status} size="sm" />
       </div>
 
       <div className="mt-4">
@@ -44,7 +49,7 @@ export function TrafficCard({ product, row }: { product: ProductId; row: IndexRo
 
       <div className="mt-4 pt-4 border-t border-line flex items-end justify-between gap-2 text-sm">
         <div>
-          <div className="text-muted">{t.nowPrice}</div>
+          <div className="text-muted">{stale ? t.price : t.nowPrice}</div>
           <div className="font-semibold num">
             {fmtMln(row.price, t)} <span className="font-normal text-muted">{t.sum}/т</span>
           </div>

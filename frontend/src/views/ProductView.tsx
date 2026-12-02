@@ -6,9 +6,9 @@ import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
 import { PriceChart } from "@/components/PriceChart";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
 import { Actions } from "@/components/Actions";
-import { STATUS_STYLE, StatusBadge, TrafficLight } from "@/components/Status";
+import { STATUS_STYLE, StatusBadge } from "@/components/Status";
 import { Check, Cross, Info, ProductIcon, Sparkle } from "@/components/Icons";
-import { DemoBadge } from "@/components/DemoBadge";
+import { SourceBadge } from "@/components/SourceBadge";
 
 function Panel({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
   return (
@@ -19,7 +19,7 @@ function Panel({ title, children, className = "" }: { title?: string; children: 
   );
 }
 
-export function ProductView({ product, rows, card, demo }: { product: ProductId; rows: IndexRow[]; card: Card | null; demo: boolean }) {
+export function ProductView({ product, rows, card, source }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string }) {
   const { lang, t } = useLang();
   const row = rows[rows.length - 1];
   const status = statusOf(row);
@@ -28,6 +28,14 @@ export function ProductView({ product, rows, card, demo }: { product: ProductId;
   const name = lang === "ru" ? p.shortRu : p.shortUz;
   const verdict = { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[status](name);
   const [lo, hi] = familyOverpay(row, product);
+  // Карточка без ИИ-агента: API собирает её из данных (src/api/main.py, _auto_card). Узбекского текста API
+  // пока не отдаёт — для таких карточек собираем его здесь из тех же чисел.
+  const autoCard = !!card && card.explanation_ru.includes("автоматический расчёт");
+  const extraPct = Math.round(row.art_index * 100);
+  const explanation = !card ? "" : lang === "ru" || !autoCard ? (lang === "ru" ? card.explanation_ru : card.explanation_uz)
+    : extraPct > 0
+      ? `Narx tonnasi ${fmtMln(row.price, t, 2)} so‘m, me’yor — ${fmtMln(row.high, t, 2)} gacha. Narxning har 100 so‘midan ${extraPct} so‘mi jahon narxi, kurs va mavsum bilan izohlanmaydi. Bu avtomatik hisob; yangiliklarni sun’iy intellekt agenti tekshiradi.`
+      : `Narx tonnasi ${fmtMln(row.price, t, 2)} so‘m — me’yor doirasida (${fmtMln(row.high, t, 2)} gacha). Bu avtomatik hisob; yangiliklarni sun’iy intellekt agenti tekshiradi.`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
@@ -40,17 +48,14 @@ export function ProductView({ product, rows, card, demo }: { product: ProductId;
           </span>
           <span>·</span>
           <span>{t.heroWeek} {fmtDate(row.week, lang)}</span>
-          {demo && <DemoBadge />}
+          <SourceBadge source={source} />
         </div>
-        <div className="mt-4 flex items-start gap-5">
-          <TrafficLight status={status} />
-          <div className="min-w-0">
-            <StatusBadge status={status} />
-            <h1 className={`mt-2 text-3xl sm:text-4xl font-bold tracking-tight ${s.text}`}>{verdict}</h1>
-            <p className="mt-2 text-lg text-ink num">
-              {t.nowPrice} <b>{fmtMln(row.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(row.high, t)}</b>
-            </p>
-          </div>
+        <div className="mt-4">
+          <StatusBadge status={status} />
+          <h1 className={`mt-2 text-3xl sm:text-4xl font-bold tracking-tight ${s.text}`}>{verdict}</h1>
+          <p className="mt-2 text-lg text-ink num">
+            {t.nowPrice} <b>{fmtMln(row.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(row.high, t)}</b>
+          </p>
         </div>
         <div className="mt-6 max-w-2xl">
           <div className="text-sm font-medium text-muted mb-2">{t.priceSplit}</div>
@@ -73,7 +78,7 @@ export function ProductView({ product, rows, card, demo }: { product: ProductId;
                 </span>
                 <h2 className="text-lg font-semibold">{t.why}</h2>
               </div>
-              <p className="mt-4 text-[17px] leading-relaxed">{lang === "ru" ? card.explanation_ru : card.explanation_uz}</p>
+              <p className="mt-4 text-[17px] leading-relaxed">{explanation}</p>
 
               <h3 className="mt-6 text-sm font-semibold text-muted uppercase tracking-wide">{t.checked}</h3>
               <ul className="mt-3 divide-y divide-line border-y border-line">
@@ -91,7 +96,7 @@ export function ProductView({ product, rows, card, demo }: { product: ProductId;
                 ))}
               </ul>
               <p className="mt-4 flex gap-2 text-xs text-muted">
-                <Info className="w-4 h-4 shrink-0" /> {t.whyAi}
+                <Info className="w-4 h-4 shrink-0" /> {autoCard ? t.whyAuto : t.whyAi}
               </p>
             </Panel>
           )}

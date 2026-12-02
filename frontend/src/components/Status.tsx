@@ -9,19 +9,6 @@ export const STATUS_STYLE: Record<Status, { text: string; bg: string; dot: strin
   red: { text: "text-bad", bg: "bg-bad-soft", dot: "bg-bad", border: "border-bad", top: "border-t-bad", left: "border-l-bad" },
 };
 
-/** Светофор из трёх ламп: горит одна. */
-export function TrafficLight({ status, size = "md" }: { status: Status; size?: "sm" | "md" }) {
-  const d = size === "sm" ? "w-2.5 h-2.5" : "w-3.5 h-3.5";
-  const order: Status[] = ["red", "yellow", "green"];
-  return (
-    <div className="inline-flex flex-col gap-1 rounded-full bg-ink/90 p-1.5" aria-hidden>
-      {order.map((s) => (
-        <span key={s} className={`${d} rounded-full ${s === status ? STATUS_STYLE[s].dot : "bg-white/15"}`} />
-      ))}
-    </div>
-  );
-}
-
 export function StatusBadge({ status, short = false }: { status: Status; short?: boolean }) {
   const { t } = useLang();
   const label = short

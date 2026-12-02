@@ -1,4 +1,4 @@
-import { getIndex, isDemo } from "@/lib/api";
+import { getIndex, dataSource } from "@/lib/api";
 import { PRODUCT_IDS } from "@/lib/products";
 import { HomeView } from "@/views/HomeView";
 
@@ -9,5 +9,8 @@ export default async function HomePage() {
       return { product: id, row: rows[rows.length - 1] };
     }),
   );
-  return <HomeView items={latest} demo={isDemo} />;
+  return <HomeView items={latest} source={await dataSource()} />;
 }
+
+// Перечитываем данные из API раз в минуту (и подхватываем API, если при сборке он был выключен).
+export const revalidate = 60;
