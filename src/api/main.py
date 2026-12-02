@@ -1,21 +1,40 @@
-"""REST API: индекс, тревоги, карточки LLM.
+"""REST API для сайта (frontend/) и дашборда: индекс, тревоги, продавцы, карточки «почему».
 
 Запуск:  uvicorn src.api.main:app --reload
 Документация: http://127.0.0.1:8000/docs
+Формат ответов совпадает с frontend/src/lib/types.ts.
 """
 import json
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 
 from src.config import CARDS_DIR, PRODUCTS
-from src.pipelines.storage import load_table
+from src.pipelines.storage import load_table, table_exists
 
 app = FastAPI(title="Fair Bazar API")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET"])
+
+CAUSE_NAMES = {
+    "запрет_экспорта": "Запрет экспорта у соседей", "ремонт_завода": "Ремонт завода",
+    "пошлина": "Пошлины", "мировая_цена": "Мировая цена", "курс": "Курс доллара",
+    "потолок_цены": "Потолок цены", "другое": "Другая причина",
+}
 
 
 def _records(df: pd.DataFrame) -> list[dict]:
-    return json.loads(df.to_json(orient="records", date_format="iso", force_ascii=False))
+    """Таблица -> JSON. Даты — как YYYY-MM-DD (так их ждёт сайт)."""
+    df = df.copy()
+    for column in df.columns:
+        if pd.api.types.is_datetime64_any_dtype(df[column]):
+            df[column] = df[column].dt.strftime("%Y-%m-%d")
+    return json.loads(df.to_json(orient="records", force_ascii=False))
+
+
+def _check_product(product: str) -> None:
+    if product not in PRODUCTS:
+        raise HTTPException(404, "Неизвестный товар")
 
 
 @app.get("/health")
@@ -30,9 +49,8 @@ def products():
 
 @app.get("/index/{product}")
 def index(product: str, weeks: int = 52):
-    """Цена, справедливый коридор и индекс за последние weeks недель."""
-    if product not in PRODUCTS:
-        raise HTTPException(404, "Неизвестный товар")
+    """Цена, нормальная цена (коридор) и индекс за последние weeks недель."""
+    _check_product(product)
     table = load_table("index_table")
     rows = table[table["product"] == product].sort_values("week").tail(weeks)
     return _records(rows)
@@ -48,18 +66,71 @@ def alerts(audience: str = "regulator"):
 
 @app.get("/sellers/{product}")
 def seller_flags(product: str):
-    """Только для регулятора: доли продавцов и флаги (крупный продавец, синхронный рост, обязанность)."""
+    """Только для регулятора: доли продавцов и флаги. TODO: закрыть авторизацией перед публикацией."""
+    _check_product(product)
+    if not table_exists("seller_shares"):
+        return {"shares": [], "flags": []}
     shares = load_table("seller_shares")
-    flags = load_table("seller_flags")
+    flags = load_table("seller_flags") if table_exists("seller_flags") else pd.DataFrame(columns=["product"])
     return {
         "shares": _records(shares[shares["product"] == product]),
         "flags": _records(flags[flags["product"] == product]),
     }
 
 
+def _llm_card(card: dict) -> dict:
+    """Карточка LLM-агента (src/llm/explainer.py) -> формат сайта."""
+    causes = [{
+        "cause_ru": f"{CAUSE_NAMES.get(c['kind'], c['kind'])}: {c['quote']}",
+        "cause_uz": f"{CAUSE_NAMES.get(c['kind'], c['kind'])}: {c['quote']}",  # TODO: перевод
+        "change": "", "explains": c["explains_rise"],
+    } for c in card["causes"]]
+    sources = [{"title": c["quote"][:80], "url": c["url"], "date": c["date"]} for c in card["causes"]]
+    return {"product": card["product"], "week": card["week"], "verdict": card["verdict"],
+            "explanation_ru": card["explanation"], "explanation_uz": card["explanation"],
+            "causes": causes, "sources": sources}
+
+
+def _auto_card(product: str, week: str) -> dict:
+    """Карточка без LLM: причины считаются из данных (мировая цена, курс, запрет экспорта).
+    Новости не проверяются — это делает LLM-агент, когда он запущен."""
+    index_table = load_table("index_table")
+    row = index_table[(index_table["product"] == product) & (index_table["week"] == pd.Timestamp(week))]
+    weekly = load_table("weekly")
+    features = weekly[(weekly["product"] == product) & (weekly["week"] == pd.Timestamp(week))]
+    if row.empty or features.empty:
+        raise HTTPException(404, "Нет данных за эту неделю")
+    row, features = row.iloc[0], features.iloc[0]
+
+    world, usd = features["parity_chg_4w"], features["usd_uzs_chg_4w"]
+    causes = [
+        {"cause_ru": "Мировая цена с доставкой за месяц", "cause_uz": "Jahon narxi (yetkazib berish bilan), oy davomida",
+         "change": f"{world:+.0%}", "explains": bool(world > 0.03)},
+        {"cause_ru": "Курс доллара за месяц", "cause_uz": "Dollar kursi, oy davomida",
+         "change": f"{usd:+.0%}", "explains": bool(usd > 0.03)},
+        {"cause_ru": "Запрет экспорта у соседей", "cause_uz": "Qo‘shnilarda eksport taqiqi",
+         "change": "да" if features["export_ban"] else "нет", "explains": bool(features["export_ban"])},
+    ]
+    share = round(row["art_index"] * 100)
+    price, high = row["price"] / 1e6, row["high"] / 1e6
+    if share > 0:
+        text = (f"Цена {price:.2f} млн сумов за тонну, нормальная — до {high:.2f} млн. "
+                f"Из каждых 100 сумов цены {share} не объясняются мировой ценой, курсом и сезоном.")
+        verdict = "есть необъяснённая часть цены"
+    else:
+        text = f"Цена {price:.2f} млн сумов за тонну — в пределах нормы (до {high:.2f} млн)."
+        verdict = "цена в норме"
+    text += " Это автоматический расчёт; проверку новостей делает ИИ-агент."
+    sources = [{"title": "Биржа UZEX: недельные котировки", "url": "https://uzex.uz/ru/Quote/QuotesDynamics", "date": week}]
+    return {"product": product, "week": week, "verdict": verdict, "explanation_ru": text,
+            "explanation_uz": text, "causes": causes, "sources": sources}
+
+
 @app.get("/cards/{product}/{week}")
 def card(product: str, week: str):
+    """Карточка «почему»: от LLM-агента, если он уже разобрал эту неделю, иначе — автоматическая."""
+    _check_product(product)
     path = CARDS_DIR / f"{product}_{week}.json"
-    if not path.exists():
-        raise HTTPException(404, "Карточки нет")
-    return json.loads(path.read_text(encoding="utf-8"))
+    if path.exists():
+        return _llm_card(json.loads(path.read_text(encoding="utf-8")))
+    return _auto_card(product, week)
