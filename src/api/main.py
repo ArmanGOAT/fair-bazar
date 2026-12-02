@@ -80,6 +80,13 @@ def seller_flags(product: str):
     }
 
 
+def _short(text: str, limit: int = 90) -> str:
+    """Обрезает цитату по границе слова, чтобы заголовок источника не обрывался на полуслове."""
+    if len(text) <= limit:
+        return text
+    return text[:limit].rsplit(" ", 1)[0].rstrip(",.;:") + "…"
+
+
 def _llm_card(card: dict) -> dict:
     """Карточка LLM-агента (src/llm/explainer.py) -> формат сайта."""
     causes = [{
@@ -87,7 +94,7 @@ def _llm_card(card: dict) -> dict:
         "cause_uz": f"{CAUSE_NAMES.get(c['kind'], c['kind'])}: {c['quote']}",  # TODO: перевод
         "change": "", "explains": c["explains_rise"],
     } for c in card["causes"]]
-    sources = [{"title": c["quote"][:80], "url": c["url"], "date": c["date"]} for c in card["causes"]]
+    sources = [{"title": _short(c["quote"]), "url": c["url"], "date": c["date"]} for c in card["causes"]]
     return {"product": card["product"], "week": card["week"], "verdict": card["verdict"],
             "explanation_ru": card["explanation"],
             # старые карточки (до перехода на Ollama) узбекского текста не имеют

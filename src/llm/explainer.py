@@ -116,8 +116,9 @@ def _price_facts(product: str, week: pd.Timestamp) -> dict:
         return {"ошибка": "нет торгов или паритета за эту неделю"}
     row = rows.iloc[0]
     return {
-        "цена, сум/т": round(float(row["price"])),
-        "норма (верх коридора), сум/т": round(float(row["high"])),
+        # Цены сразу в миллионах: модель плохо переводит «11598000 сум» в «11,6 млн»
+        "цена, млн сум/т": round(float(row["price"]) / 1e6, 2),
+        "норма (верх коридора), млн сум/т": round(float(row["high"]) / 1e6, 2),
         "необъяснённая часть цены (индекс)": f"{row['art_index']:.1%}",
         "индекс неделей раньше": f"{row['index_prev']:.1%}" if pd.notna(row.get("index_prev")) else None,
         "метод нормы": row["method"],
