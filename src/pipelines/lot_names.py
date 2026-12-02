@@ -24,6 +24,9 @@ PRODUCT_KEYWORDS = {
     "propane": ["propan", "sjijenniy gaz", "suyultirilgan gaz"],  # пропан / сжиженный газ
     "ai92": ["ai 92", "ai92", "a 92"],  # АИ-92, А-92
     "flour": ["muka", "un", "uni"],  # «un» / «bug'doy uni» — мука по-узбекски
+    # Порядок важен: мука проверяется раньше пшеницы («bug'doy uni» — это мука, а не пшеница)
+    "wheat": ["pshenisa", "bugdoy"],  # пшеница (ц -> s после нормализации) / bug'doy
+    "sugar": ["saxar", "shakar"],  # сахар / shakar; граница слова не даёт спутать с «сахарного тростника»
 }
 
 

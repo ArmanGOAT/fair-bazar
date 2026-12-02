@@ -41,7 +41,7 @@ export function HomeView({ items, source }: { items: { product: ProductId; row: 
       </section>
 
       <section className="mx-auto max-w-6xl px-4 -mt-0 py-8">
-        <div className="grid gap-5 md:grid-cols-3">
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((i) => (
             <TrafficCard key={i.product} product={i.product} row={i.row} latestWeek={week} />
           ))}

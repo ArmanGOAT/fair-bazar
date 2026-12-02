@@ -24,6 +24,13 @@ def test_detect_product():
     assert detect_product("Bug'doy uni 1-nav") == "flour"
 
 
+def test_detect_wheat_and_sugar():
+    assert detect_product("Пшеница 3 класс") == "wheat"
+    assert detect_product("Мука пшеничная 1 сорт") == "flour"  # мука, а не пшеница
+    assert detect_product("Сахар-песок категории ТС-2") == "sugar"
+    assert detect_product("Этиловый спирт из сока сахарного тростника") is None
+
+
 # ---------- справедливая цена ----------
 def test_no_exchange_price_in_features():
     assert "price" not in fair_price.FEATURES

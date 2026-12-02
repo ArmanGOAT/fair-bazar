@@ -94,7 +94,7 @@ export function RegulatorView({ data }: { data: Item[] }) {
       </div>
 
       {/* Вкладки товаров */}
-      <div className="grid gap-3 sm:grid-cols-3" role="tablist">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5" role="tablist">
         {data.map((d) => {
           const st = statusOf(d.row);
           const on = d.product === active;

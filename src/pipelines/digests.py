@@ -179,6 +179,10 @@ def _product_of(heading: str) -> str | None:
         return "flour"
     if re.search(r"(аи|ai|а)[\s-]*92", h):
         return "ai92"
+    if re.search(r"\bпшениц", h):  # «мука пшеничная» сюда не попадает: «пшенич» ≠ «пшениц»
+        return "wheat"
+    if re.search(r"\bсахар", h) and not re.search(r"трост|спирт", h):
+        return "sugar"
     return None
 
 

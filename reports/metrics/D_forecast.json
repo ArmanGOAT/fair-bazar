@@ -1,23 +1,35 @@
 {
   "component": "D_forecast",
-  "updated": "2026-12-03T00:19:49",
+  "updated": "2026-12-03T00:27:43",
   "rows": [
     {
       "metric": "propane: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
       "model": null,
-      "baseline": 0.04899093881908597,
+      "baseline": 0.04990179035635517,
       "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
     },
     {
       "metric": "ai92: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
       "model": null,
-      "baseline": 0.051550092710464276,
+      "baseline": 0.05155009271046428,
       "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
     },
     {
       "metric": "flour: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
       "model": null,
-      "baseline": 0.0,
+      "baseline": 0.007028313336120246,
+      "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
+    },
+    {
+      "metric": "wheat: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
+      "model": null,
+      "baseline": 0.011388999795816385,
+      "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
+    },
+    {
+      "metric": "sugar: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
+      "model": null,
+      "baseline": 0.003977349354701227,
       "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
     }
   ]

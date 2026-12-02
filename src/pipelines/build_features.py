@@ -6,7 +6,7 @@
 import numpy as np
 import pandas as pd
 
-from src.config import PRODUCTS, VAT_RATE
+from src.config import PRODUCTS, VAT_RATE, WORLD_FFILL_WEEKS
 from src.pipelines.external import load_external, to_week
 from src.pipelines.storage import load_table, save_table, table_exists
 
@@ -82,6 +82,9 @@ def run() -> pd.DataFrame:
     external = load_external()
     df = df.merge(external["fx"], on="week", how="left")
     df = df.merge(external["world"], on=["week", "product"], how="left")
+    df = df.sort_values(["product", "week"])
+    for column in ["world_price_usd", "transport_usd"]:  # месячные ряды выходят с задержкой — см. config
+        df[column] = df.groupby("product")[column].ffill(limit=WORLD_FFILL_WEEKS)
     df = add_events(df, external["events"])
     df = add_parity(df)
     df = add_features(df)

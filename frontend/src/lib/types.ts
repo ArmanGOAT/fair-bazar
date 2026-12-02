@@ -1,7 +1,7 @@
 // Типы повторяют ответы FastAPI (src/api/main.py) и контракт данных из README.
 // Если бэкенд поменяет поля — править здесь и в src/lib/api.ts.
 
-export type ProductId = "propane" | "ai92" | "flour";
+export type ProductId = "propane" | "ai92" | "flour" | "wheat" | "sugar";
 
 /** Одна строка /index/{product} (таблица processed/index_table). Цены — сум за тонну. */
 export interface IndexRow {

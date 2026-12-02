@@ -17,7 +17,7 @@ ALERT_INDEX = 0.05
 MAX_GAP_DAYS = 14  # следующая строка дальше двух недель — это уже не «следующая неделя»
 START = "2021-01-01"
 STARTS = {"flour": "2023-01-01"}  # у муки мало недель с паритетом: с 2021 года коридору не хватает истории
-PRODUCT_CODES = {"propane": 0, "ai92": 1, "flour": 2}
+PRODUCT_CODES = {"propane": 0, "ai92": 1, "flour": 2, "wheat": 3, "sugar": 4}
 
 FEATURES = [
     "art_index", "index_chg", "price_chg", "offered_vs_norm", "sold_share", "buyers_vs_norm",
@@ -32,7 +32,8 @@ def build_dataset(backtests: dict[str, pd.DataFrame], weekly: pd.DataFrame) -> p
     by_product = df.groupby("product")
     next_index = by_product["art_index"].shift(-1)
     next_gap = (by_product["week"].shift(-1) - df["week"]).dt.days
-    valid = next_index.notna() & (next_gap <= MAX_GAP_DAYS)
+    # art_index бывает пустым в начале бэктеста нового товара (коридору не хватает истории) — такие недели не берём
+    valid = df["art_index"].notna() & next_index.notna() & (next_gap <= MAX_GAP_DAYS)
     df["alert_next"] = (next_index >= ALERT_INDEX).astype(int)
     return df[valid].reset_index(drop=True)
 

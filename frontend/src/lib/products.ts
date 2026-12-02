@@ -1,6 +1,7 @@
 import type { IndexRow, ProductId } from "./types";
 
-export const PRODUCT_IDS: ProductId[] = ["propane", "ai92", "flour"];
+// Порядок = порядок на сайте. Мука в конце: на бирже её не торгуют с 08.2025.
+export const PRODUCT_IDS: ProductId[] = ["propane", "ai92", "wheat", "sugar", "flour"];
 
 export const PRODUCTS: Record<
   ProductId,
@@ -9,7 +10,9 @@ export const PRODUCTS: Record<
   // familyTonsPerMonth — сколько товара в месяц «доходит» до средней семьи [ОЦЕНКА для демо]
   propane: { ru: "Газ (пропан)", uz: "Gaz (propan)", shortRu: "Газ", shortUz: "Gaz", icon: "flame", familyTonsPerMonth: 0.04 },
   ai92: { ru: "Бензин АИ-92", uz: "AI-92 benzini", shortRu: "Бензин", shortUz: "Benzin", icon: "fuel", familyTonsPerMonth: 0.045 },
-  flour: { ru: "Мука 1 сорт", uz: "1-nav un", shortRu: "Мука", shortUz: "Un", icon: "wheat", familyTonsPerMonth: 0.015 },
+  wheat: { ru: "Пшеница 3 класса", uz: "3-sinf bug‘doy", shortRu: "Пшеница", shortUz: "Bug‘doy", icon: "wheat", familyTonsPerMonth: 0.02 },
+  sugar: { ru: "Сахар-песок", uz: "Shakar", shortRu: "Сахар", shortUz: "Shakar", icon: "sugar", familyTonsPerMonth: 0.006 },
+  flour: { ru: "Мука 1 сорт", uz: "1-nav un", shortRu: "Мука", shortUz: "Un", icon: "bag", familyTonsPerMonth: 0.015 },
 };
 
 export type Status = "green" | "yellow" | "red";

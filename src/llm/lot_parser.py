@@ -9,7 +9,7 @@ from src.llm.client import FALLBACK, get_client
 
 class LotInfo(BaseModel):
     seller: str
-    product: Literal["propane", "ai92", "flour", "other"]
+    product: Literal["propane", "ai92", "flour", "wheat", "sugar", "other"]
     grade: str
     warehouse: str
 

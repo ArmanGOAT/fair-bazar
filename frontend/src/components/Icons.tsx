@@ -22,6 +22,22 @@ export function ProductIcon({ name, ...props }: { name: string } & SVGProps<SVGS
         <path d="M12 3s5 4.5 5 10a5 5 0 0 1-10 0c0-2.5 1.5-4 1.5-4s.5 2 2 2c0-3 1.5-5.5 1.5-8z" />
       </svg>
     );
+  if (name === "sugar")
+    // кубики сахара
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M4 10l5-2.5 5 2.5v6l-5 2.5L4 16zM4 10l5 2.5 5-2.5M9 12.5v6" />
+        <path d="M14 10.5l3-1.5 3.5 1.75v4.5L17 17l-3-1.5M17 13l3.5-1.75M17 13v4" />
+      </svg>
+    );
+  if (name === "bag")
+    // мешок муки
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M8 4h8l-1.5 3c3 1.5 4.5 4.5 4.5 8a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5c0-3.5 1.5-6.5 4.5-8z" />
+        <path d="M9.5 7h5M10 14h4" />
+      </svg>
+    );
   if (name === "fuel")
     return (
       <svg viewBox="0 0 24 24" {...base} {...props}>
