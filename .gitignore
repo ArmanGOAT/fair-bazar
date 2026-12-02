@@ -16,7 +16,6 @@ data/raw/
 data/processed/*
 !data/processed/.gitkeep
 
-# внешние данные: синтетика пересоздаётся (python -m scripts.make_sample_data)
+# скачанные курсы и мировые цены пересоздаются (python -m scripts.run_weekly)
 data/external/*
 !data/external/.gitkeep
-!data/external/obligated_sellers.csv

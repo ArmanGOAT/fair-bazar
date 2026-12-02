@@ -7,7 +7,7 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
-MARKET_FEATURES = ["offered_vs_8w", "sold_share", "buyers_vs_8w", "price_chg"]
+MARKET_FEATURES = ["offered_vs_8w", "sold_vs_8w", "deals_vs_8w", "sold_share", "buyers_vs_8w", "price_chg"]
 SELLER_FEATURES = ["start_gap", "volume_vs_own", "sync_share"]
 
 
@@ -18,13 +18,25 @@ def _vs_rolling_median(series: pd.Series, window: int) -> pd.Series:
 
 
 def market_features(weekly: pd.DataFrame) -> pd.DataFrame:
+    """Признаки рынка за неделю. Считаются только из тех данных, что уже есть (остальные — пусто)."""
     df = weekly.sort_values(["product", "week"]).copy()
     by_product = df.groupby("product")
-    df["offered_vs_8w"] = by_product["offered_t"].transform(lambda s: _vs_rolling_median(s, 8))
-    df["buyers_vs_8w"] = by_product["buyers"].transform(lambda s: _vs_rolling_median(s, 8))
-    df["sold_share"] = df["sold_t"] / df["offered_t"]
+    sources = {"offered_vs_8w": "offered_t", "sold_vs_8w": "sold_t", "deals_vs_8w": "deals", "buyers_vs_8w": "buyers"}
+    for feature, column in sources.items():
+        if column in df:
+            df[feature] = by_product[column].transform(lambda s: _vs_rolling_median(s, 8))
+    if "sold_t" in df and "offered_t" in df:
+        df["sold_share"] = df["sold_t"] / df["offered_t"]
     df["price_chg"] = df["price"] / by_product["price"].shift(1) - 1
+    for feature in MARKET_FEATURES:
+        if feature not in df:
+            df[feature] = np.nan
     return df
+
+
+def usable_features(df: pd.DataFrame, min_rows: int = 30) -> list[str]:
+    """Признаки, по которым накоплено хотя бы min_rows недель. Нужно минимум 2, иначе модель бесполезна."""
+    return [feature for feature in MARKET_FEATURES if df[feature].notna().sum() >= min_rows]
 
 
 def effective_supply(lots: pd.DataFrame, deals: pd.DataFrame) -> pd.DataFrame:

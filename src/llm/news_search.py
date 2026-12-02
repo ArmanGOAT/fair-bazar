@@ -8,12 +8,12 @@ import pandas as pd
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 
-from src.config import EXTERNAL_DIR
+from src.config import MANUAL_DIR
 
 
 def load_news() -> pd.DataFrame:
-    """data/external/news.csv: date, url, title, text."""
-    return pd.read_csv(EXTERNAL_DIR / "news.csv", parse_dates=["date"])
+    """data/manual/news.csv: date, url, title, text."""
+    return pd.read_csv(MANUAL_DIR / "news.csv", parse_dates=["date"])
 
 
 def search_news(query: str, before_date: str, news: pd.DataFrame | None = None, top_k: int = 5) -> list[dict]:

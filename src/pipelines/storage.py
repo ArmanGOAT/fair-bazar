@@ -13,7 +13,7 @@ def load_table(name: str) -> pd.DataFrame:
     path = PROCESSED_DIR / f"{name}.parquet"
     if not path.exists():
         raise FileNotFoundError(
-            f"Нет таблицы {path}. Запустите пайплайн или python -m scripts.make_sample_data"
+            f"Нет таблицы {path}. Запустите python -m scripts.run_daily --quotes, затем python -m scripts.run_weekly"
         )
     return pd.read_parquet(path)
 

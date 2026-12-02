@@ -101,16 +101,17 @@ fair-bazar/
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-python -m scripts.make_sample_data      # синтетические данные (выдуманы!)
-python -m scripts.run_weekly            # индекс, аномалии, прогноз, тревоги
-python -m scripts.run_evaluate          # метрики -> reports/SUMMARY.md
+python -m scripts.run_daily --quotes    # реальные данные биржи: снимки + история цен с 2014 года
+python -m scripts.run_weekly            # курсы ЦБ и мировые цены (1-й раз ~10 мин) -> индекс, аномалии, прогноз, тревоги
+python -m scripts.run_evaluate          # метрики на реальных данных -> reports/SUMMARY.md
 pytest                                  # тесты
 uvicorn src.api.main:app --reload       # API: http://127.0.0.1:8000/docs
 streamlit run src/dashboard/app.py      # демо
 ```
 
-Реальные цены uzex.uz: `python -m scripts.run_daily --quotes` (пишет таблицу `weekly_quotes`).
-LLM: `export ANTHROPIC_API_KEY=...`, затем `python -m scripts.run_weekly --explain` (платно).
+**Весь сбор и расчёт работают без LLM**: таблицы биржи разбираются `pandas.read_html`, продавец и товар —
+правилами (кавычки, форма компании, запятая; кириллица ↔ латиница). LLM нужна только для объяснения тревоги:
+`export ANTHROPIC_API_KEY=...`, затем `python -m scripts.run_weekly --explain` (платно, по желанию).
 
 Cron (3 раза в день):
 ```
@@ -128,28 +129,38 @@ Cron (3 раза в день):
 | `uzex.uz/Trade/Bargain` | сделки с ИНН продавца и покупателя | ✅ HTML [ПРОВЕРИТЬ смысл колонок] |
 | `uzex.uz/Quote/GetQuotesDayly` | цены за 10 торговых дней, есть «Суюлтирилган газ» | ✅ JSON |
 | `uzex.uz/Trade/Offer*` (заявки) | заявки продавцов | ⛔ **запрещено в robots.txt** — не собираем без разрешения биржи |
-| `cbu.uz/ru/arkhiv-kursov-valyut/json/USD/<дата>/` | курс ЦБ | ✅ JSON |
+| `cbu.uz/ru/arkhiv-kursov-valyut/json/all/<дата>/` | курсы ЦБ (USD, RUB, KZT) | ✅ JSON, собираем с 12.2017 |
+| EIA (eia.gov) | пропан Mont Belvieu, бензин NY Harbor, Brent — по дням | ✅ до 11.2026, бесплатно |
+| Всемирный банк (Pink Sheet) | пшеница US HRW — по месяцам | ✅ до 10.2026, бесплатно |
 | Wayback Machine | архивные снимки `Trade/List` (24), `QuotesDynamics` (16) | ✅ мало, для истории не хватит |
-| мировые цены газа и пшеницы, пошлины | | ❌ ещё не собраны |
+| пошлины, точная доставка | | ❌ пока оценка в `config.TRANSPORT_USD` |
 
-TODO по данным:
-- для АИ-92 и муки выбранные ряды обрываются в 2025 году — добавить хэши новых марок в `config.QUOTE_HASHES`;
-- дописать `parse_sheet_file` и `parse_deals_file`;
-- собрать мировые цены и курсы в `data/external`.
+Ряды цен биржи (`config.QUOTE_HASHES`): пропан 2014–11.2026, АИ-92 2020–11.2026, мука 2014–08.2025
+(все ряды муки на бирже обрываются в 08.2025 — [ПРОВЕРИТЬ] почему).
+
+Мировые цены — бесплатные **заменители** региональных (платный Argus daf Bekabad точнее).
+
+Сделки и котировальный лист показывают только «сегодня», история копится с 02.12.2026.
+Поэтому детектор поведения и проверки продавцов заработают в полную силу через несколько месяцев сбора.
+
+Ведётся руками (`data/manual`, в git): `events.csv` (запреты экспорта), `news.csv` (новости для агента),
+`obligated_sellers.csv` (кто обязан продавать — пока пусто).
 
 ## 7. Контракт данных
 
 | Таблица | Колонки |
 |---|---|
-| `processed/weekly_prices` | week, product, price, offered_t, sold_t, buyers |
-| `processed/weekly` | weekly_prices + курсы + world_price_usd, transport_usd, export_ban, parity, признаки |
-| `processed/lots` | date, product, seller, warehouse, volume_t, start_price, lot_name |
-| `processed/deals` | date, product, price, volume_t |
+| `processed/weekly_quotes` | week, product, price — история недельных цен биржи |
+| `processed/weekly` | weekly_quotes + сделки за неделю (sold_t, deals, deal_price) + курсы + мировые цены + export_ban + parity + признаки |
+| `processed/sheet` | snapshot, contract_id, product, seller, name, lot, unit, base_price, warehouse — котировальный лист |
+| `processed/lots` | date, product, seller, warehouse, volume_t, start_price, lot_name — из листа [ГИПОТЕЗА: Lot = тонн, Bazis narxi = за контракт] |
+| `processed/deals` | date, product, price (сум/т), volume_t, total_uzs, contract_id, name, deal_type |
 | `processed/index_table` | week, product, price, parity, low, mid, high, art_index, anomaly_pctl, prob_exit, alert_regulator, alert_public |
-| `external/fx.csv` | week, usd_uzs, rub_uzs, kzt_uzs |
-| `external/world_prices.csv` | week, product, world_price_usd, transport_usd |
-| `external/events.csv` | week, product, export_ban |
-| `external/news.csv` | date, url, title, text |
+| `external/fx.csv` | week, usd_uzs, rub_uzs, kzt_uzs — скачивается |
+| `external/world_prices.csv` | week, product, world_price_usd, transport_usd — скачивается |
+| `manual/events.csv` | product, start, end, event — руками |
+| `manual/news.csv` | date, url, title, text — руками |
+| `manual/obligated_sellers.csv` | product, seller, note — руками |
 
 ## 8. Правила кода
 

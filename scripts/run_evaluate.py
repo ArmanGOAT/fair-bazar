@@ -49,14 +49,21 @@ def evaluate_fair_price(weekly: pd.DataFrame) -> dict:
 def evaluate_anomalies(weekly: pd.DataFrame) -> None:
     market = anomalies.market_features(weekly)
     rows = []
+    shifts = {"offered_vs_8w": -0.4, "sold_vs_8w": -0.4, "deals_vs_8w": -0.4, "price_chg": 0.1, "buyers_vs_8w": 0.3}
     for product in PRODUCTS:
         df = market[market["product"] == product]
-        clean = df[fair_price.clean_weeks(df, product)].dropna(subset=anomalies.MARKET_FEATURES)
-        test = inject(clean, {"offered_vs_8w": -0.4, "price_chg": 0.1, "buyers_vs_8w": 0.3})
-        model = anomalies.fit_isolation_forest(clean, anomalies.MARKET_FEATURES)
+        clean = df[fair_price.clean_weeks(df, product)]
+        features = anomalies.usable_features(clean)
+        if len(features) < 2:
+            rows.append({"metric": f"{product}: аномалии", "model": None, "baseline": None,
+                         "target": "ждём ≥30 недель сделок (сейчас есть только изменение цены)"})
+            continue
+        clean = clean.dropna(subset=features)
+        test = inject(clean, {feature: shifts.get(feature, 0.2) for feature in features})
+        model = anomalies.fit_isolation_forest(clean, features)
         rows.append({"metric": f"{product}: доля пойманных вставок при 5% ложных",
-                     "model": metrics.recall_at_fpr(test["label"], anomalies.anomaly_score(model, test, anomalies.MARKET_FEATURES)),
-                     "baseline": metrics.recall_at_fpr(test["label"], anomalies.zscore_score(test, anomalies.MARKET_FEATURES)),
+                     "model": metrics.recall_at_fpr(test["label"], anomalies.anomaly_score(model, test, features)),
+                     "baseline": metrics.recall_at_fpr(test["label"], anomalies.zscore_score(test, features)),
                      "target": "выше бейзлайна"})
     save_metrics("C_anomalies", rows)
 
@@ -101,7 +108,7 @@ def evaluate_lot_parser() -> None:
 
 
 def main() -> None:
-    weekly = load_table("weekly")
+    weekly = load_table("weekly").dropna(subset=["parity"])
     evaluate_lot_parser()
     backtests = evaluate_fair_price(weekly)
     evaluate_anomalies(weekly)

@@ -16,17 +16,21 @@ CYR_TO_LAT = {
 
 # Название продавца стоит в кавычках: АО «Узбекнефтегаз», MChJ "Gaz Trade"
 SELLER_PATTERN = re.compile(r"[«\"“]([^»\"”]+)[»\"”]")
+# Форма компании перед названием: ООО Шуртанский ГХК, АО Узметкомбинат (бывает смесь кириллицы и латиницы: «АO»)
+LEGAL_FORM_PATTERN = re.compile(r"\b(ООО|ОАО|АО|AO|АO|ЧП|МЧЖ|MChJ|AJ|QK|XK|ХК)\s+(.+)$")
 
 # Ключевые слова товаров — уже в нормализованном виде (латиница, нижний регистр)
 PRODUCT_KEYWORDS = {
     "propane": ["propan", "sjijenniy gaz", "suyultirilgan gaz"],  # пропан / сжиженный газ
-    "ai92": ["ai 92", "ai92"],
+    "ai92": ["ai 92", "ai92", "a 92"],  # АИ-92, А-92
     "flour": ["muka", "un", "uni"],  # «un» / «bug'doy uni» — мука по-узбекски
 }
 
 
 def normalize(text: str) -> str:
     """Приводит текст к виду для сравнения: латиница, нижний регистр, без знаков."""
+    if not isinstance(text, str):
+        return ""  # пустая ячейка в таблице биржи
     text = text.lower()
     letters = [CYR_TO_LAT.get(char, char) for char in text]
     text = "".join(letters)
@@ -36,10 +40,22 @@ def normalize(text: str) -> str:
 
 
 def extract_seller(lot_name: str) -> str | None:
-    match = SELLER_PATTERN.search(lot_name)
-    if match is None:
+    """Продавец из названия по 3 правилам (без LLM):
+    1) в кавычках:            Сжиженный газ, АО «Узбекнефтегаз»  -> Узбекнефтегаз
+    2) после формы компании:  Сжиженный газ ООО Шуртанский ГХК   -> Шуртанский ГХК
+    3) после последней запятой: Сжиженный газ, Ферганский НПЗ    -> Ферганский НПЗ
+    """
+    if not isinstance(lot_name, str):
         return None
-    return match.group(1).strip()
+    match = SELLER_PATTERN.search(lot_name)
+    if match:
+        return match.group(1).strip()
+    match = LEGAL_FORM_PATTERN.search(lot_name)
+    if match:
+        return match.group(2).strip()
+    if "," in lot_name:
+        return lot_name.rsplit(",", 1)[1].strip() or None
+    return None
 
 
 def detect_product(lot_name: str) -> str | None:

@@ -12,7 +12,7 @@
 import pandas as pd
 
 from src.config import (
-    DOMINANT_SHARE, EXTERNAL_DIR, OBLIGATION_DAYS, SHARE_DAYS, START_GAP_FLAG, SYNC_FLAG,
+    DOMINANT_SHARE, MANUAL_DIR, OBLIGATION_DAYS, SHARE_DAYS, START_GAP_FLAG, SYNC_FLAG,
 )
 from src.pipelines.lot_names import normalize
 
@@ -50,11 +50,11 @@ def price_flags(features: pd.DataFrame, shares: pd.DataFrame) -> pd.DataFrame:
 
 
 def load_obligated() -> pd.DataFrame:
-    """Список продавцов, обязанных выставлять товар: data/external/obligated_sellers.csv.
+    """Список продавцов, обязанных выставлять товар: data/manual/obligated_sellers.csv.
 
     Колонки: product, seller, note. TODO: заполнить по реальным решениям правительства и Комитета.
     """
-    path = EXTERNAL_DIR / "obligated_sellers.csv"
+    path = MANUAL_DIR / "obligated_sellers.csv"
     if not path.exists():
         return pd.DataFrame(columns=["product", "seller", "note"])
     return pd.read_csv(path)

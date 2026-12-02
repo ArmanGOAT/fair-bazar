@@ -1,26 +1,32 @@
-"""Пайплайн 2. Разбор: сырые снимки -> таблицы.
+"""Пайплайн 2. Разбор сырых снимков uzex.uz -> таблицы. Без LLM: только pandas и правила.
 
-Готово:  parse_quotes_file — история недельных цен (JSON GetDynamics).
-TODO:    parse_sheet_file / parse_deals_file — HTML-таблицы котировального листа и сделок.
-Формат таблиц — в README, раздел «Контракт данных».
+    quotes/*.json  -> weekly_quotes  (week, product, price)           — история с 2014 года
+    deals/*.html   -> deals          (date, product, price, volume_t, contract_id, name)
+    sheet/*.html   -> sheet          (snapshot, contract_id, product, seller, name, lot, unit,
+                                      base_price, warehouse)          — котировальный лист
+Каждый снимок показывает только «сегодня», поэтому история копится из снимков (без дублей).
 """
+import io
 import json
 from pathlib import Path
 
 import pandas as pd
 
-from src.config import RAW_DIR
+from src.config import PRODUCTS, RAW_DIR
+from src.pipelines.collect_uzex import notify
+from src.pipelines.lot_names import detect_product, extract_seller
 from src.pipelines.storage import save_table
 
-LOTS_COLUMNS = ["date", "product", "seller", "warehouse", "volume_t", "start_price", "lot_name"]
-DEALS_COLUMNS = ["date", "product", "price", "volume_t"]
+TONS_PER_UNIT = {"тонна": 1.0, "килограмм": 0.001}
+
+
+def snapshot_time(path: Path) -> pd.Timestamp:
+    """Имя файла снимка: 2026-12-02_1304.html."""
+    return pd.to_datetime(path.stem, format="%Y-%m-%d_%H%M")
 
 
 def parse_quotes_file(path: Path) -> pd.DataFrame:
-    """JSON с uzex.uz/Quote/GetDynamics/<hash> -> week, product, price.
-
-    Имя файла: <product>_<дата>.json (так сохраняет collect_uzex.fetch_quote_history).
-    """
+    """JSON uzex.uz/Quote/GetDynamics/<hash> -> week, product, price. Имя файла: <product>_<дата>_<n>.json."""
     product = path.stem.split("_")[0]
     data = json.loads(path.read_text(encoding="utf-8"))
     df = pd.DataFrame(data["model"], columns=["ms", "price"])
@@ -29,35 +35,73 @@ def parse_quotes_file(path: Path) -> pd.DataFrame:
     return df[["week", "product", "price"]]
 
 
-def parse_sheet_file(path: Path) -> pd.DataFrame:
-    """Котировальный лист (HTML) -> LOTS_COLUMNS.
-
-    Колонки на сайте: № контракта, название (с продавцом), лот, ед. изм., базисная цена, склад.
-    Подсказка: pd.read_html(path) -> переименовать колонки -> parse_lot_name() для продавца и товара.
-    """
-    raise NotImplementedError(f"TODO: разобрать котировальный лист {path.name}")
-
-
 def parse_deals_file(path: Path) -> pd.DataFrame:
-    """Реестр сделок (HTML /Trade/List) -> DEALS_COLUMNS. Цена за тонну = сумма / количество."""
-    raise NotImplementedError(f"TODO: разобрать сделки {path.name}")
+    """Реестр сделок (/Trade/List). Цена в таблице — сумма сделки, переводим в сумы за тонну."""
+    table = pd.read_html(io.StringIO(path.read_text(encoding="utf-8")))[0]
+    table.columns = ["date", "deal_no", "total_uzs", "contract_id", "name", "quantity", "unit", "deal_type", "status"]
+    table["product"] = table["name"].map(detect_product)
+    table = table[table["product"].isin(PRODUCTS)].copy()
+    table["date"] = pd.to_datetime(table["date"], format="%d/%m/%Y %H:%M:%S")
+    table["volume_t"] = table["quantity"] * table["unit"].map(TONS_PER_UNIT)
+    table["price"] = table["total_uzs"] / table["volume_t"]
+    return table[["date", "product", "price", "volume_t", "total_uzs", "contract_id", "name", "deal_type"]]
+
+
+def parse_sheet_file(path: Path) -> pd.DataFrame:
+    """Котировальный лист (/Trade/ContractsSumNew). Продавец — по правилам из названия.
+
+    [ПРОВЕРИТЬ] смысл колонок «Lot» и «Bazis narxi»: за лот или за тонну.
+    """
+    html = io.StringIO(path.read_text(encoding="utf-8"))
+    table = pd.read_html(html, decimal=",", thousands=" ")[0]
+    table.columns = ["contract_id", "name", "lot", "unit", "base_price", "warehouse"]
+    table["product"] = table["name"].map(detect_product)
+    table = table[table["product"].isin(PRODUCTS)].copy()
+    table["seller"] = table["name"].map(extract_seller)
+    table["snapshot"] = snapshot_time(path)
+    return table[["snapshot", "contract_id", "product", "seller", "name", "lot", "unit", "base_price", "warehouse"]]
+
+
+def sheet_to_lots(sheet: pd.DataFrame) -> pd.DataFrame:
+    """Котировальный лист -> лоты продавцов для проверок (доля рынка, старт против сделок).
+
+    [ГИПОТЕЗА, проверено на нескольких строках] «Lot» — тонн в контракте, «Bazis narxi» — цена за весь
+    контракт: Шуртанский ГХК 220 676 800 / 33 т = 6,69 млн/т. Берём только строки в тоннах.
+    """
+    lots = sheet[sheet["unit"] == "тонна"].copy()
+    lots["date"] = lots["snapshot"].dt.normalize()
+    lots["volume_t"] = lots["lot"].astype(float)
+    lots["start_price"] = lots["base_price"] / lots["volume_t"]
+    lots = lots.drop_duplicates(["date", "contract_id"])
+    return lots[["date", "product", "seller", "warehouse", "volume_t", "start_price", "name"]].rename(columns={"name": "lot_name"})
+
+
+def _parse_all(folder: str, parser, pattern: str = "*.html") -> pd.DataFrame | None:
+    files = sorted((RAW_DIR / folder).glob(pattern))
+    if not files:
+        return None
+    return pd.concat([parser(path) for path in files], ignore_index=True)
 
 
 def run() -> None:
-    """Разбирает сырые снимки и перезаписывает таблицы."""
-    quote_files = sorted((RAW_DIR / "quotes").glob("*.json"))
-    if quote_files:
-        weekly = pd.concat([parse_quotes_file(path) for path in quote_files], ignore_index=True)
-        weekly = weekly.drop_duplicates(["week", "product"], keep="last")
-        save_table(weekly, "weekly_quotes")
-        print(f"[parse] недельных цен: {len(weekly)} по товарам {sorted(weekly['product'].unique())}")
+    """Разбирает все снимки заново и перезаписывает таблицы."""
+    quotes = _parse_all("quotes", parse_quotes_file, "*.json")
+    if quotes is not None:
+        quotes = quotes.sort_values("week").drop_duplicates(["week", "product"], keep="last")
+        save_table(quotes, "weekly_quotes")
+        print(f"[parse] недельные цены: {len(quotes)} строк, товары {sorted(quotes['product'].unique())}")
 
-    for name, parser, table in [("sheet", parse_sheet_file, "lots"), ("deals", parse_deals_file, "deals")]:
-        files = sorted((RAW_DIR / name).glob("*"))
-        if not files:
-            continue
-        try:
-            df = pd.concat([parser(path) for path in files], ignore_index=True)
-            save_table(df.drop_duplicates(), table)
-        except NotImplementedError as error:
-            print(f"[parse] {error}")
+    deals = _parse_all("deals", parse_deals_file)
+    if deals is not None:
+        deals = deals.drop_duplicates(["date", "contract_id", "total_uzs", "volume_t"])
+        save_table(deals, "deals")
+        print(f"[parse] сделки по нашим товарам: {len(deals)}")
+
+    sheet = _parse_all("sheet", parse_sheet_file)
+    if sheet is not None:
+        save_table(sheet, "sheet")
+        save_table(sheet_to_lots(sheet), "lots")
+        print(f"[parse] котировальный лист по нашим товарам: {len(sheet)} строк")
+        last = sheet[sheet["snapshot"] == sheet["snapshot"].max()]
+        if last.empty:
+            notify("Fair Bazar: в последнем котировальном листе нет наших товаров — проверьте сайт и парсер")
