@@ -9,12 +9,14 @@ import json
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from src.config import CARDS_DIR, PRODUCTS
 from src.pipelines.storage import load_table, table_exists
 
 app = FastAPI(title="Fair Bazar API")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET", "POST"],
+                   allow_headers=["Content-Type"])
 
 CAUSE_NAMES = {
     "запрет_экспорта": "Запрет экспорта у соседей", "ремонт_завода": "Ремонт завода",
@@ -87,7 +89,9 @@ def _llm_card(card: dict) -> dict:
     } for c in card["causes"]]
     sources = [{"title": c["quote"][:80], "url": c["url"], "date": c["date"]} for c in card["causes"]]
     return {"product": card["product"], "week": card["week"], "verdict": card["verdict"],
-            "explanation_ru": card["explanation"], "explanation_uz": card["explanation"],
+            "explanation_ru": card["explanation"],
+            # старые карточки (до перехода на Ollama) узбекского текста не имеют
+            "explanation_uz": card.get("explanation_uz") or card["explanation"],
             "causes": causes, "sources": sources}
 
 
@@ -134,3 +138,21 @@ def card(product: str, week: str):
     if path.exists():
         return _llm_card(json.loads(path.read_text(encoding="utf-8")))
     return _auto_card(product, week)
+
+
+class Question(BaseModel):
+    question: str
+    product: str | None = None
+    lang: str = "ru"
+
+
+@app.post("/ask")
+def ask(body: Question):
+    """«Спросить ИИ»: mode="llm" — ответила локальная модель (Ollama), mode="auto" — Ollama не запущена."""
+    from src.llm.assistant import ask as ask_assistant
+
+    if body.product is not None:
+        _check_product(body.product)
+    if not body.question.strip():
+        raise HTTPException(422, "Пустой вопрос")
+    return ask_assistant(body.question[:1000], body.product, body.lang)
