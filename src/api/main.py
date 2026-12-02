@@ -9,12 +9,13 @@ import json
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
 
 from src.config import CARDS_DIR, PRODUCTS
 from src.pipelines.storage import load_table, table_exists
 
 app = FastAPI(title="Fair Bazar API")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET"])
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 CAUSE_NAMES = {
     "запрет_экспорта": "Запрет экспорта у соседей", "ремонт_завода": "Ремонт завода",
@@ -86,7 +87,7 @@ def _llm_card(card: dict) -> dict:
         "change": "", "explains": c["explains_rise"],
     } for c in card["causes"]]
     sources = [{"title": c["quote"][:80], "url": c["url"], "date": c["date"]} for c in card["causes"]]
-    return {"product": card["product"], "week": card["week"], "verdict": card["verdict"],
+    return {"product": card["product"], "week": card["week"], "verdict": card["verdict"], "mode": "llm",
             "explanation_ru": card["explanation"], "explanation_uz": card["explanation"],
             "causes": causes, "sources": sources}
 
@@ -122,8 +123,51 @@ def _auto_card(product: str, week: str) -> dict:
         verdict = "цена в норме"
     text += " Это автоматический расчёт; проверку новостей делает ИИ-агент."
     sources = [{"title": "Биржа UZEX: недельные котировки", "url": "https://uzex.uz/ru/Quote/QuotesDynamics", "date": week}]
-    return {"product": product, "week": week, "verdict": verdict, "explanation_ru": text,
+    return {"product": product, "week": week, "verdict": verdict, "mode": "auto", "explanation_ru": text,
             "explanation_uz": text, "causes": causes, "sources": sources}
+
+
+class Question(BaseModel):
+    product: str
+    question: str
+
+
+@app.post("/ask")
+def ask(body: Question):
+    """«Спросить ИИ»: ответ по данным Fair Bazar. mode = "llm" (Claude) или "auto" (без ключа API)."""
+    from src.llm.assistant import answer
+
+    _check_product(body.product)
+    if not body.question.strip() or len(body.question) > 500:
+        raise HTTPException(400, "Вопрос пустой или длиннее 500 символов")
+    latest = load_table("index_table")
+    week = latest[latest["product"] == body.product]["week"].max().strftime("%Y-%m-%d")
+    return answer(body.product, body.question, card(body.product, week))
+
+
+@app.get("/timeline/{product}")
+def timeline(product: str, start: str = "2025-09-01", end: str = "2026-02-15"):
+    """«Машина времени»: честная история индекса (бэктест — модель знала только прошлое на каждой неделе),
+    ранние сигналы, тревоги и действия регулятора за период."""
+    from src.config import ALERT_THRESHOLDS, EARLY_WARNING_INDEX, MANUAL_DIR
+
+    _check_product(product)
+    df = load_table("backtest")
+    df = df[df["product"] == product].sort_values("week").reset_index(drop=True)
+    prev = df["art_index"].shift(1).fillna(0)
+    alert = ALERT_THRESHOLDS["regulator"]["index"]
+    df["early_signal"] = (df["art_index"] >= EARLY_WARNING_INDEX) & (df["art_index"] > prev)
+    df["alert"] = (df["art_index"] >= alert) & (prev >= alert)
+    df = df[df["week"].between(pd.Timestamp(start), pd.Timestamp(end))]
+
+    actions = pd.read_csv(MANUAL_DIR / "regulator_actions.csv", parse_dates=["date"])
+    actions = actions[(actions["product"] == product) & actions["date"].between(pd.Timestamp(start), pd.Timestamp(end))]
+    first = df.loc[df["early_signal"], "week"].min()
+    return {
+        "weeks": _records(df[["week", "price", "low", "mid", "high", "art_index", "early_signal", "alert"]]),
+        "regulator_actions": _records(actions[["date", "event_ru", "event_uz"]]),
+        "first_signal": None if pd.isna(first) else first.strftime("%Y-%m-%d"),
+    }
 
 
 @app.get("/cards/{product}/{week}")

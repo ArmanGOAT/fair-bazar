@@ -1,14 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import type { IndexRow, ProductId } from "@/lib/types";
+import type { IndexRow, ProductId, Timeline } from "@/lib/types";
 import { fmtDate, useLang } from "@/lib/i18n";
 import { statusOf } from "@/lib/products";
 import { TrafficCard } from "@/components/TrafficCard";
 import { ArrowRight, Info } from "@/components/Icons";
+import { TimeMachine } from "@/components/TimeMachine";
 import { DemoBadge } from "@/components/DemoBadge";
 
-export function HomeView({ items, demo }: { items: { product: ProductId; row: IndexRow }[]; demo: boolean }) {
+export function HomeView({ items, demo, timeline }: { items: { product: ProductId; row: IndexRow }[]; demo: boolean; timeline: Timeline | null }) {
   const { lang, t } = useLang();
   const week = items[0]?.row.week;
   const counts = { green: 0, yellow: 0, red: 0 };
@@ -51,6 +52,10 @@ export function HomeView({ items, demo }: { items: { product: ProductId; row: In
           <Info className="w-5 h-5 shrink-0 text-navy" />
           <p>{t.disclaimer}</p>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-4">
+        <TimeMachine data={timeline} />
       </section>
 
       <section className="mx-auto max-w-6xl px-4 py-4">

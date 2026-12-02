@@ -1,7 +1,7 @@
 // ДЕМО-ДАННЫЕ в формате API. Используются, пока бэкенд не подключён (NEXT_PUBLIC_API_URL не задан).
 // Пропан опирается на реальные точки uzex.uz из README: 28.11.2025 — 7,2 млн, 09.01.2026 — 9,04 млн,
 // после потолка 16.01.2026 — 7,67 млн. Остальное — правдоподобная иллюстрация.
-import type { Card, IndexRow, ProductId, SellersResponse } from "./types";
+import type { AskResponse, Card, IndexRow, ProductId, SellersResponse, Timeline, TimelineWeek } from "./types";
 
 const M = 1_000_000;
 const FIRST_WEEK = "2025-09-01";
@@ -198,4 +198,45 @@ export const MOCK_SELLERS: Record<ProductId, SellersResponse> = {
     ],
     flags: [],
   },
+};
+
+// Пропан, сентябрь 2025 – февраль 2026: демо-«машина времени» той же формы, что /timeline/propane.
+function buildTimeline(): Timeline {
+  const pts: [string, number][] = [
+    ["2025-09-01", 6.9], ["2025-10-27", 7.0], ["2025-11-03", 7.69], ["2025-11-24", 7.2],
+    ["2025-12-15", 7.9], ["2026-01-05", 9.04], ["2026-01-12", 8.2], ["2026-01-19", 7.67], ["2026-02-15", 7.5],
+  ];
+  const day = 86_400_000;
+  const t = (d: string) => new Date(d + "T00:00:00Z").getTime();
+  const weeks: TimelineWeek[] = [];
+  for (let ms = t("2025-09-01"); ms <= t("2026-02-15"); ms += 7 * day) {
+    const iso = new Date(ms).toISOString().slice(0, 10);
+    let price = pts[pts.length - 1][1];
+    for (let i = 1; i < pts.length; i++) {
+      const a = t(pts[i - 1][0]), b = t(pts[i][0]);
+      if (ms <= b) { price = pts[i - 1][1] + ((pts[i][1] - pts[i - 1][1]) * (ms - a)) / (b - a); break; }
+    }
+    const high = 8.0 * M;
+    const idx = iso >= "2025-11-03" && iso <= "2026-01-12" ? Math.max(0, (price * M - high) / (price * M)) : 0;
+    const early = iso === "2025-11-03" || (iso > "2025-11-03" && iso <= "2026-01-12" && idx < 0.05);
+    weeks.push({
+      week: iso, price: Math.round(price * M), low: Math.round(5.5 * M), mid: Math.round(7.3 * M), high,
+      art_index: iso === "2025-11-03" ? 0.058 : Math.round(idx * 1000) / 1000,
+      early_signal: early && iso >= "2025-11-03" && iso <= "2026-01-05", alert: idx >= 0.05 && iso !== "2025-11-03",
+    });
+  }
+  return {
+    weeks,
+    regulator_actions: [{ date: "2026-01-12", event_ru: "Потолок цены на газ", event_uz: "Gaz narxiga shift joriy etildi" }],
+    first_signal: "2025-11-03",
+  };
+}
+
+export const MOCK_TIMELINE: Timeline = buildTimeline();
+
+export const MOCK_ASK: AskResponse = {
+  answer:
+    "Цена на газ сейчас выше нормальной: мировые цены и курс почти не менялись, а на бирже цена выросла. Часть цены пока не объясняется ничем из того, что мы проверили. Это не доказательство нарушения — решение о проверке принимает регулятор.",
+  mode: "auto",
+  sources: [],
 };

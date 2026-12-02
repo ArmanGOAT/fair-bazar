@@ -1,4 +1,4 @@
-import { getIndex, isDemo } from "@/lib/api";
+import { getIndex, getTimeline, isDemo } from "@/lib/api";
 import { PRODUCT_IDS } from "@/lib/products";
 import { HomeView } from "@/views/HomeView";
 
@@ -9,5 +9,6 @@ export default async function HomePage() {
       return { product: id, row: rows[rows.length - 1] };
     }),
   );
-  return <HomeView items={latest} demo={isDemo} />;
+  const timeline = await getTimeline("propane");
+  return <HomeView items={latest} demo={isDemo} timeline={timeline} />;
 }

@@ -119,8 +119,18 @@ def evaluate_lot_parser() -> None:
     ])
 
 
+def save_timeline(weekly: pd.DataFrame) -> None:
+    """Честная история индекса (бэктест выбранным методом) — для «машины времени» на сайте."""
+    from src.evaluation.backtest import product_backtest
+    from src.pipelines.storage import save_table
+
+    parts = [product_backtest(weekly, product, "2024-01-01") for product in PRODUCTS]
+    save_table(pd.concat(parts, ignore_index=True), "backtest")
+
+
 def main() -> None:
     weekly = load_table("weekly").dropna(subset=["parity"])
+    save_timeline(weekly)
     evaluate_lot_parser()
     backtests = evaluate_fair_price(weekly)
     evaluate_anomalies(weekly)

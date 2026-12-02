@@ -1,13 +1,15 @@
 "use client";
 
 import type { Card, IndexRow, ProductId } from "@/lib/types";
-import { familyOverpay, PRODUCTS, statusOf } from "@/lib/products";
-import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
+import { PRODUCTS, statusOf } from "@/lib/products";
+import { fmtDate, fmtMln, fmtShortDate, useLang } from "@/lib/i18n";
 import { PriceChart } from "@/components/PriceChart";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
 import { Actions } from "@/components/Actions";
 import { STATUS_STYLE, StatusBadge, TrafficLight } from "@/components/Status";
 import { Check, Cross, Info, ProductIcon, Sparkle } from "@/components/Icons";
+import { FamilyCalculator } from "@/components/FamilyCalculator";
+import { AskAI } from "@/components/AskAI";
 import { DemoBadge } from "@/components/DemoBadge";
 
 function Panel({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
@@ -27,7 +29,6 @@ export function ProductView({ product, rows, card, demo }: { product: ProductId;
   const p = PRODUCTS[product];
   const name = lang === "ru" ? p.shortRu : p.shortUz;
   const verdict = { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[status](name);
-  const [lo, hi] = familyOverpay(row, product);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
@@ -91,27 +92,16 @@ export function ProductView({ product, rows, card, demo }: { product: ProductId;
                 ))}
               </ul>
               <p className="mt-4 flex gap-2 text-xs text-muted">
-                <Info className="w-4 h-4 shrink-0" /> {t.whyAi}
+                <Info className="w-4 h-4 shrink-0" /> {card.mode === "auto" ? t.whyAuto : t.whyAi}
               </p>
             </Panel>
           )}
         </div>
 
         <aside className="space-y-6">
-          {/* Что мне делать */}
-          <Panel>
-            <div className="text-sm text-muted">{t.family}</div>
-            {hi > 0 ? (
-              <>
-                <div className={`mt-1 text-3xl font-bold num ${s.text}`}>
-                  {fmtSum(lo, lang)}–{fmtSum(hi, lang)} <span className="text-lg font-semibold">{t.sum}</span>
-                </div>
-                <div className="mt-1 text-sm text-muted">{t.familyNote}</div>
-              </>
-            ) : (
-              <div className="mt-1 text-2xl font-bold text-ok">{t.familyNone}</div>
-            )}
-          </Panel>
+          <FamilyCalculator product={product} row={row} />
+
+          <AskAI product={product} />
 
           <Panel title={t.whatToDo}>
             <Actions product={product} row={row} />

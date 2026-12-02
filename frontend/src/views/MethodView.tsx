@@ -1,9 +1,11 @@
 "use client";
 
 import { useLang } from "@/lib/i18n";
+import { TimeMachine } from "@/components/TimeMachine";
+import type { Timeline } from "@/lib/types";
 import { Check, Info } from "@/components/Icons";
 
-export function MethodView() {
+export function MethodView({ timeline }: { timeline: Timeline | null }) {
   const { lang, t } = useLang();
   const ru = lang === "ru";
 
@@ -17,7 +19,7 @@ export function MethodView() {
       {/* Схема коридора — то же, что в README, но картинкой */}
       <section className="rounded-xl border border-line bg-surface p-6">
         <svg viewBox="0 0 640 220" className="w-full h-auto" role="img"
-          aria-label={ru ? "Цена выше нормы: лишняя часть — индекс" : "Narx me’yordan yuqori: ortiqcha qism — indeks"}>
+          aria-label={ru ? "Цена выше нормы: лишняя часть — непонятно за что" : "Narx me’yordan yuqori: ortiqcha qism — indeks"}>
           <rect x="40" y="110" width="560" height="70" fill="#1e7b45" opacity="0.14" />
           <line x1="40" y1="110" x2="600" y2="110" stroke="#1e7b45" strokeDasharray="5 5" />
           <line x1="40" y1="145" x2="600" y2="145" stroke="#1e7b45" strokeOpacity="0.5" />
@@ -30,7 +32,7 @@ export function MethodView() {
           <text x="514" y="70" fontSize="13" fill="#b42318" fontWeight="700">18%</text>
           <text x="514" y="88" fontSize="11" fill="#5b6678">{ru ? "лишнее" : "ortiqcha"}</text>
           <text x="40" y="208" fontSize="12" fill="#5b6678">
-            {ru ? "Индекс = (10,0 − 8,2) / 10,0 = 18%: столько цены не объясняет рынок" : "Indeks = (10,0 − 8,2) / 10,0 = 18%: narxning shuncha qismini bozor izohlamaydi"}
+            {ru ? "Лишняя часть = (10,0 − 8,2) / 10,0 = 18%: столько цены не объясняет рынок" : "Indeks = (10,0 − 8,2) / 10,0 = 18%: narxning shuncha qismini bozor izohlamaydi"}
           </text>
         </svg>
       </section>
@@ -62,6 +64,8 @@ export function MethodView() {
           ))}
         </ul>
       </section>
+
+      <TimeMachine data={timeline} />
 
       <section className="rounded-xl border border-line border-l-[6px] border-l-navy bg-surface p-6">
         <h2 className="text-xl font-semibold">{t.caseTitle}</h2>

@@ -38,6 +38,7 @@ export interface Card {
   product: ProductId;
   week: string;
   verdict: string;
+  mode?: "llm" | "auto"; // auto — карточка из данных, без ИИ-агента
   explanation_ru: string;
   explanation_uz: string;
   causes: Cause[];
@@ -64,4 +65,36 @@ export interface SellerFlag {
 export interface SellersResponse {
   shares: SellerShare[];
   flags: SellerFlag[];
+}
+
+/** Одна неделя из /timeline/{product}. Цены — сум за тонну. */
+export interface TimelineWeek {
+  week: string;
+  price: number;
+  low: number;
+  mid: number;
+  high: number;
+  art_index: number; // 0..1
+  early_signal: boolean;
+  alert: boolean;
+}
+
+export interface RegulatorAction {
+  date: string;
+  event_ru: string;
+  event_uz: string;
+}
+
+/** /timeline/{product} — «машина времени». */
+export interface Timeline {
+  weeks: TimelineWeek[];
+  regulator_actions: RegulatorAction[];
+  first_signal: string | null;
+}
+
+/** POST /ask — ответ на вопрос человека. */
+export interface AskResponse {
+  answer: string;
+  mode: "llm" | "auto";
+  sources: Source[];
 }
