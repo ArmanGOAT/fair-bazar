@@ -1,0 +1,22 @@
+# окружение и кэши
+.venv/
+__pycache__/
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+
+# секреты
+.env
+
+# логи
+logs/*.log
+
+# данные: сырые снимки и таблицы не храним в git
+data/raw/
+data/processed/*
+!data/processed/.gitkeep
+
+# внешние данные: синтетика пересоздаётся (python -m scripts.make_sample_data)
+data/external/*
+!data/external/.gitkeep
+!data/external/obligated_sellers.csv

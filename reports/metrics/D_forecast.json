@@ -1,0 +1,24 @@
+{
+  "component": "D_forecast",
+  "updated": "2026-12-02T13:03:35",
+  "rows": [
+    {
+      "metric": "propane: Brier (меньше = лучше)",
+      "model": null,
+      "baseline": 0.11070391988752068,
+      "target": "модель < бейзлайн (model пусто = Chronos не установлен)"
+    },
+    {
+      "metric": "ai92: Brier (меньше = лучше)",
+      "model": null,
+      "baseline": 0.13484671271296292,
+      "target": "модель < бейзлайн (model пусто = Chronos не установлен)"
+    },
+    {
+      "metric": "flour: Brier (меньше = лучше)",
+      "model": null,
+      "baseline": 0.09314104885299133,
+      "target": "модель < бейзлайн (model пусто = Chronos не установлен)"
+    }
+  ]
+}

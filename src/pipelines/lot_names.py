@@ -1,0 +1,84 @@
+"""Разбор названия лота: продавец и товар.
+
+Сначала простые правила (regex + транслитерация).
+LLM вызывается только для лотов, которые правила не разобрали.
+"""
+import re
+
+# Русская и узбекская кириллица -> латиница. Нужна, чтобы «Навоиазот» и «Navoiazot» совпали.
+CYR_TO_LAT = {
+    "а": "a", "б": "b", "в": "v", "г": "g", "ғ": "g", "д": "d", "е": "e", "ё": "yo",
+    "ж": "j", "з": "z", "и": "i", "й": "y", "к": "k", "қ": "q", "л": "l", "м": "m",
+    "н": "n", "о": "o", "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ў": "o",
+    "ф": "f", "х": "x", "ҳ": "h", "ц": "s", "ч": "ch", "ш": "sh", "щ": "sh", "ъ": "",
+    "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+}
+
+# Название продавца стоит в кавычках: АО «Узбекнефтегаз», MChJ "Gaz Trade"
+SELLER_PATTERN = re.compile(r"[«\"“]([^»\"”]+)[»\"”]")
+
+# Ключевые слова товаров — уже в нормализованном виде (латиница, нижний регистр)
+PRODUCT_KEYWORDS = {
+    "propane": ["propan", "sjijenniy gaz", "suyultirilgan gaz"],  # пропан / сжиженный газ
+    "ai92": ["ai 92", "ai92"],
+    "flour": ["muka", "un", "uni"],  # «un» / «bug'doy uni» — мука по-узбекски
+}
+
+
+def normalize(text: str) -> str:
+    """Приводит текст к виду для сравнения: латиница, нижний регистр, без знаков."""
+    text = text.lower()
+    letters = [CYR_TO_LAT.get(char, char) for char in text]
+    text = "".join(letters)
+    text = re.sub(r"['‘’ʻʼ`]", "", text)     # o‘zbek -> ozbek
+    text = re.sub(r"[^a-z0-9 ]", " ", text)  # кавычки, дефисы и т. п. -> пробел
+    return " ".join(text.split())
+
+
+def extract_seller(lot_name: str) -> str | None:
+    match = SELLER_PATTERN.search(lot_name)
+    if match is None:
+        return None
+    return match.group(1).strip()
+
+
+def detect_product(lot_name: str) -> str | None:
+    text = normalize(lot_name)
+    for product, words in PRODUCT_KEYWORDS.items():
+        for word in words:
+            if re.search(rf"\b{word}\b", text):
+                return product
+    return None
+
+
+def match_seller(name: str, known_sellers: list[str], min_score: int = 85) -> str | None:
+    """Находит продавца среди уже известных, даже если он написан другим алфавитом."""
+    from rapidfuzz import fuzz, process
+
+    if not known_sellers:
+        return None
+    choices = {normalize(seller): seller for seller in known_sellers}
+    best = process.extractOne(normalize(name), list(choices), scorer=fuzz.ratio)
+    if best is None or best[1] < min_score:
+        return None
+    return choices[best[0]]
+
+
+def parse_lot_name(lot_name: str, known_sellers: list[str] | None = None, use_llm: bool = True) -> dict:
+    """Продавец и товар из названия лота. source показывает, кто разобрал: правила или LLM."""
+    seller = extract_seller(lot_name)
+    product = detect_product(lot_name)
+    source = "rules"
+
+    if seller and known_sellers:
+        seller = match_seller(seller, known_sellers) or seller
+
+    if use_llm and (seller is None or product is None):
+        from src.llm.lot_parser import parse_lot_with_llm
+
+        info = parse_lot_with_llm(lot_name)
+        seller = seller or info.seller or None
+        product = product or (info.product if info.product != "other" else None)
+        source = "llm"
+
+    return {"seller": seller, "product": product, "source": source}
