@@ -17,6 +17,7 @@ streamlit>=1.35
 matplotlib>=3.8
 jupyter
 pytest>=7.4
+dvc>=3.50          # цепочка шагов и версии данных (make repro)
 # Для прогноза Chronos (компонент D). Без них работает бейзлайн:
 # chronos-forecasting
 # torch

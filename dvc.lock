@@ -1,0 +1,228 @@
+schema: '2.0'
+stages:
+  collect:
+    cmd: python -m scripts.run_daily --quotes
+    deps:
+    - path: scripts/run_daily.py
+      hash: md5
+      md5: 19983fbc031c687131057782b9584510
+      size: 588
+    - path: src/pipelines/collect_uzex.py
+      hash: md5
+      md5: 9c90d0c3a77f7a800695644ff5c19d67
+      size: 3138
+    - path: src/pipelines/parse_uzex.py
+      hash: md5
+      md5: 5127706a8e74d6ef29fc7ef8ca1dcd35
+      size: 8614
+    outs:
+    - path: data/processed/deals.parquet
+      hash: md5
+      md5: 69c467fc132b2c45c3af0bad47d09c20
+      size: 7562
+    - path: data/processed/lots.parquet
+      hash: md5
+      md5: 8cde1bd6311009fe8b46ea84e9ee9862
+      size: 5415
+    - path: data/processed/lots_preferential.parquet
+      hash: md5
+      md5: 0ee668a3bfd88127365ed5d0ad066aaa
+      size: 5579
+    - path: data/processed/sheet.parquet
+      hash: md5
+      md5: cca6a95b5c3bde19c5e0bb5629c6130d
+      size: 7197
+    - path: data/processed/weekly_quotes.parquet
+      hash: md5
+      md5: 56db61e1a90a6148c03fa6682099f9b1
+      size: 21555
+    - path: data/raw/bargains
+      hash: md5
+      md5: 64c0bcfb392848db52b4956842bfd2c7.dir
+      size: 346722
+      nfiles: 5
+    - path: data/raw/daily
+      hash: md5
+      md5: 34e3dc1be49b08df0997cb5ca1c2416b.dir
+      size: 26588
+      nfiles: 5
+    - path: data/raw/deals
+      hash: md5
+      md5: 8c2ee3fe952ab38cedec96d78754d75a.dir
+      size: 5039711
+      nfiles: 5
+    - path: data/raw/quotes
+      hash: md5
+      md5: d5ebe3a0b3efcf815ed3478b5a76df6d.dir
+      size: 79918
+      nfiles: 6
+    - path: data/raw/sheet
+      hash: md5
+      md5: 494b06c8f845f24676c431ce99f1711f.dir
+      size: 5398830
+      nfiles: 6
+  external:
+    cmd: python -m scripts.run_external
+    deps:
+    - path: scripts/run_external.py
+      hash: md5
+      md5: 562ba9d50b1706454dc8ab165794086f
+      size: 662
+    - path: src/pipelines/digests.py
+      hash: md5
+      md5: 7d5e36d2a17875b300a22feee15272a4
+      size: 13140
+    - path: src/pipelines/external.py
+      hash: md5
+      md5: b9811189d7e336c91e5aa80c1e34f065
+      size: 7743
+    - path: src/pipelines/weather.py
+      hash: md5
+      md5: 9efa36e7d0672cee48702f679b8fce9a
+      size: 2723
+    outs:
+    - path: data/external/fx.csv
+      hash: md5
+      md5: f4a4d2047aa770d3a81736b7dc0abb56
+      size: 15239
+    - path: data/external/weather.csv
+      hash: md5
+      md5: deb07187f443347b90285ce7cba5af08
+      size: 21982
+    - path: data/external/world_prices.csv
+      hash: md5
+      md5: 291f9bf03257e508ca1daa9174b86bdd
+      size: 144922
+    - path: data/processed/weekly_digests.parquet
+      hash: md5
+      md5: 524c06109be60711a07f33e67f5c7135
+      size: 9387
+    - path: data/raw/digests
+      hash: md5
+      md5: c0a783aed7f554c13190c51415a0e980.dir
+      size: 18421777
+      nfiles: 238
+  weekly:
+    cmd: python -m scripts.run_weekly --no-download
+    deps:
+    - path: data/external/fx.csv
+      hash: md5
+      md5: f4a4d2047aa770d3a81736b7dc0abb56
+      size: 15239
+    - path: data/external/weather.csv
+      hash: md5
+      md5: deb07187f443347b90285ce7cba5af08
+      size: 21982
+    - path: data/external/world_prices.csv
+      hash: md5
+      md5: 291f9bf03257e508ca1daa9174b86bdd
+      size: 144922
+    - path: data/manual
+      hash: md5
+      md5: 70119d1f1074be9c52e4f3eb67b575f3.dir
+      size: 3058
+      nfiles: 3
+    - path: data/processed/deals.parquet
+      hash: md5
+      md5: 69c467fc132b2c45c3af0bad47d09c20
+      size: 7562
+    - path: data/processed/lots.parquet
+      hash: md5
+      md5: 8cde1bd6311009fe8b46ea84e9ee9862
+      size: 5415
+    - path: data/processed/weekly_digests.parquet
+      hash: md5
+      md5: 524c06109be60711a07f33e67f5c7135
+      size: 9387
+    - path: data/processed/weekly_quotes.parquet
+      hash: md5
+      md5: 56db61e1a90a6148c03fa6682099f9b1
+      size: 21555
+    - path: scripts/run_weekly.py
+      hash: md5
+      md5: 26463d76097c415ffc228e55b4dc11c9
+      size: 6487
+    - path: src/config.py
+      hash: md5
+      md5: f0197438dcbf2f53b950c45bbba77d0f
+      size: 7908
+    - path: src/models
+      hash: md5
+      md5: 0326affe951bc7f57183c9d205c22498.dir
+      size: 29178
+      nfiles: 7
+    - path: src/pipelines/build_features.py
+      hash: md5
+      md5: f16169ee2a6b3a01148525da148efaa3
+      size: 4268
+    outs:
+    - path: data/processed/effective_supply.parquet
+      hash: md5
+      md5: 9f31a8fbc2500d0b5b75825eb9c689ea
+      size: 3459
+    - path: data/processed/index_table.parquet
+      hash: md5
+      md5: fbcab8ee68a84d52bc453bd9d4f9259b
+      size: 64298
+    - path: data/processed/seller_features.parquet
+      hash: md5
+      md5: 4a6d38527b837af2184fedad721fd0a9
+      size: 6924
+    - path: data/processed/seller_flags.parquet
+      hash: md5
+      md5: 23df56d205a2a71fd3e0e48466090267
+      size: 2565
+    - path: data/processed/seller_shares.parquet
+      hash: md5
+      md5: 588ad3cd54496dfa4a28c189f95bc51a
+      size: 2981
+    - path: data/processed/weekly.parquet
+      hash: md5
+      md5: b4865b6011fcb9426584455eb53fdd95
+      size: 98624
+  evaluate:
+    cmd: python -m scripts.run_evaluate
+    deps:
+    - path: data/processed/weekly.parquet
+      hash: md5
+      md5: b4865b6011fcb9426584455eb53fdd95
+      size: 98624
+    - path: scripts/run_evaluate.py
+      hash: md5
+      md5: c966f2d9dac196f77b309f0b911ee8b7
+      size: 7499
+    - path: src/evaluation
+      hash: md5
+      md5: 748a54a48d8bd501b7315e15b5b9eb5f.dir
+      size: 9802
+      nfiles: 6
+    - path: src/models
+      hash: md5
+      md5: 0326affe951bc7f57183c9d205c22498.dir
+      size: 29178
+      nfiles: 7
+    outs:
+    - path: reports/SUMMARY.md
+      hash: md5
+      md5: c7eb83230e2388b883a6e0db28fb56eb
+      size: 4445
+    - path: reports/metrics/A_lot_parser.json
+      hash: md5
+      md5: de77db8d090f4daa5b774cbd2dba19a9
+      size: 529
+    - path: reports/metrics/B_fair_price.json
+      hash: md5
+      md5: e10cb4146eab18904c50e1cad04f39ce
+      size: 2976
+    - path: reports/metrics/C_anomalies.json
+      hash: md5
+      md5: bf4674d662713a007c2a6ee9bcf107b6
+      size: 1711
+    - path: reports/metrics/D_forecast.json
+      hash: md5
+      md5: fa5213aea0865a621c7add6f713209e8
+      size: 1287
+    - path: reports/metrics/E_early_warning.json
+      hash: md5
+      md5: e011fd223f3b8a961d708140c4ba83d2
+      size: 3394

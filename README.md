@@ -92,36 +92,68 @@ fair-bazar/
 │   ├── evaluation/          метрики, бэктест, синтетические вставки для проверки, отчёты
 │   ├── api/                 REST API (FastAPI)
 │   └── dashboard/           демо для питча (Streamlit)
-├── scripts/                 точки запуска: run_daily, run_weekly, run_evaluate
+├── scripts/                 точки запуска: run_daily, run_external, run_weekly, run_evaluate
+├── Makefile                 все команды: make help
+├── dvc.yaml, dvc.lock       цепочка шагов для DVC (make repro)
+├── .github/workflows/       сбор по расписанию в облаке (collect.yml)
 ├── experiments/             ноутбуки 01–05: только эксперименты, логика — в src/
 ├── reports/                 SUMMARY.md + metrics/*.json + figures/
-├── data/                    raw / processed / external / golden (в git только golden)
+├── data/                    raw, processed, external — не в git; manual, golden, history (сделки и лист) — в git
 └── tests/                   pytest
 ```
 
 ## 5. Быстрый старт
 
-Нужен Python 3.10+.
+Нужны Python 3.10+, Node.js 20+ и `make`. Все команды — в `Makefile` (`make help` покажет список).
 
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-python -m scripts.run_daily --quotes    # реальные данные биржи: снимки + история цен с 2014 года
-python -m scripts.run_weekly            # курсы ЦБ и мировые цены (1-й раз ~10 мин) -> индекс, аномалии, прогноз, тревоги
-python -m scripts.run_evaluate          # метрики на реальных данных -> reports/SUMMARY.md
-pytest                                  # тесты
-uvicorn src.api.main:app --reload       # API: http://127.0.0.1:8000/docs
-streamlit run src/dashboard/app.py      # демо
+make install     # Python-окружение .venv + пакеты сайта
+make all         # сбор с биржи -> внешние данные -> модели -> проверка (1-й раз ~10 мин)
+make test        # тесты
+make api         # API: http://127.0.0.1:8000/docs
+make web         # сайт: http://localhost:3000 (сначала: cp frontend/.env.example frontend/.env.local)
 ```
+
+| Команда | Что делает | Когда |
+|---|---|---|
+| `make daily` | сбор с биржи: котировальный лист, сделки | 3 раза в день (делает расписание, см. ниже) |
+| `make quotes` | то же + история недельных цен | раз в неделю |
+| `make external` | курсы ЦБ, мировые цены, погода, сводки биржи (только новое) | раз в неделю |
+| `make weekly` | признаки → нормальная цена → аномалии → тревоги | после `external` |
+| `make eval` | проверка моделей против бейзлайнов → `reports/SUMMARY.md` | после изменений в моделях |
+| `make repro` | весь цикл через DVC: пересчитывает только изменившееся | вместо `make all` |
+| `make snapshot` | снимок данных для сайта без API (нужен запущенный `make api`) | перед питчем |
 
 **Весь сбор и расчёт работают без LLM**: таблицы биржи разбираются `pandas.read_html`, продавец и товар —
 правилами (кавычки, форма компании, запятая; кириллица ↔ латиница). LLM нужна только для объяснения тревоги:
-`export ANTHROPIC_API_KEY=...`, затем `python -m scripts.run_weekly --explain` (платно, по желанию).
+`export ANTHROPIC_API_KEY=...`, затем `.venv/bin/python -m scripts.run_weekly --explain` (платно, по желанию).
 
-Cron (3 раза в день):
-```
-0 9,13,17 * * * cd /путь/fair-bazar && .venv/bin/python -m scripts.run_daily >> logs/daily.log 2>&1
-```
+### DVC: цепочка и версии данных
+
+`dvc.yaml` описывает 4 шага: `collect` → `external` → `weekly` → `evaluate`.
+- `make repro` (= `dvc repro`) запускает их по порядку и **пропускает шаги, у которых не изменились ни данные, ни код**.
+  `collect` и `external` запускаются всегда: биржа и внешние источники каждый день новые.
+- `dvc.lock` (в git) запоминает, какие данные и код дали какой результат — можно воспроизвести любую версию.
+- `dvc metrics show` — метрики моделей из `reports/metrics/`; `dvc metrics diff` — что изменилось после правки.
+- **Резервная копия данных** (сырые снимки биржи не восстановить!) — подключить хранилище один раз:
+  ```bash
+  .venv/bin/python -m dvc remote add -d storage <путь или gdrive://ID-папки или s3://бакет>
+  .venv/bin/python -m dvc push      # отправить данные
+  .venv/bin/python -m dvc pull      # получить данные на другом компьютере
+  ```
+  Хранилище пока не подключено — нужно решить, где хранить (Google Drive, S3, общий диск).
+
+### Расписание сбора (GitHub Actions)
+
+`.github/workflows/collect.yml` запускает сбор с биржи **в облаке по будням 3 раза в день**: 11:00, 14:00, 17:00 по Ташкенту
+(06:00, 09:00, 12:00 UTC), по понедельникам — ещё и историю недельных цен. Ноутбук для этого не нужен.
+- Сделки и котировальный лист по нашим товарам копятся в `data/history/deals.csv` и `sheet.csv` (в git, без дублей).
+  Бот коммитит их сам: «data: сбор <дата>». Перед работой делайте `git pull`.
+- Сырые HTML-снимки сохраняются как артефакт запуска на 90 дней (вкладка Actions → запуск → Artifacts).
+- Чтобы заработало: в настройках репозитория включить Actions и дать права на запись
+  (Settings → Actions → General → Workflow permissions → Read and write).
+- Запустить вручную: Actions → collect → Run workflow.
+- GitHub может запускать с опозданием и выключает расписание после 60 дней без активности в репозитории.
 
 ## 6. Данные: что реально есть (проверено 02.12.2026)
 

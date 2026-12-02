@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import PRODUCTS, RAW_DIR
+from src.config import HISTORY_DIR, PRODUCTS, RAW_DIR
 from src.pipelines.collect_uzex import notify
 from src.pipelines.lot_names import detect_product, extract_seller
 from src.pipelines.storage import save_table
@@ -97,8 +97,27 @@ def _parse_all(folder: str, parser, pattern: str = "*.html") -> pd.DataFrame | N
     return pd.concat([parser(path) for path in files], ignore_index=True)
 
 
+def append_history(name: str, current: pd.DataFrame | None, keys: list[str], sort_by: list[str]) -> pd.DataFrame | None:
+    """Дописывает таблицу в data/history/<name>.csv (в git): склеивает, убирает дубли по keys, сортирует.
+
+    Возвращает полную историю — её же сохраняем в таблицу, так что чистая машина или облачный
+    раннер без старых сырых снимков всё равно получает всю накопленную историю.
+    """
+    path = HISTORY_DIR / f"{name}.csv"
+    parts = [current] if current is not None else []
+    if path.exists():
+        date_cols = [c for c in ("date", "snapshot") if c in pd.read_csv(path, nrows=0).columns]
+        parts.insert(0, pd.read_csv(path, parse_dates=date_cols))
+    if not parts:
+        return None
+    full = pd.concat(parts, ignore_index=True).drop_duplicates(keys, keep="last").sort_values(sort_by, ignore_index=True)
+    HISTORY_DIR.mkdir(parents=True, exist_ok=True)
+    full.to_csv(path, index=False)
+    return full
+
+
 def run() -> None:
-    """Разбирает все снимки заново и перезаписывает таблицы."""
+    """Разбирает все снимки заново, дописывает историю (data/history/*.csv) и перезаписывает таблицы."""
     quotes = _parse_all("quotes", parse_quotes_file, "*.json")
     if quotes is not None:
         quotes = quotes.sort_values("week").drop_duplicates(["week", "product"], keep="last")
@@ -106,12 +125,13 @@ def run() -> None:
         print(f"[parse] недельные цены: {len(quotes)} строк, товары {sorted(quotes['product'].unique())}")
 
     deals = _parse_all("deals", parse_deals_file)
+    deals = append_history("deals", deals, ["date", "contract_id", "total_uzs", "volume_t"], ["date", "contract_id"])
     if deals is not None:
-        deals = deals.drop_duplicates(["date", "contract_id", "total_uzs", "volume_t"])
         save_table(deals, "deals")
         print(f"[parse] сделки по нашим товарам: {len(deals)}")
 
     sheet = _parse_all("sheet", parse_sheet_file)
+    sheet = append_history("sheet", sheet, ["snapshot", "contract_id"], ["snapshot", "contract_id"])
     if sheet is not None:
         save_table(sheet, "sheet")
         lots = sheet_to_lots(sheet)

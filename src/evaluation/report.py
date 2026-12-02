@@ -19,7 +19,8 @@ def save_metrics(component: str, rows: list[dict]) -> Path:
     METRICS_DIR.mkdir(parents=True, exist_ok=True)
     payload = {"component": component, "updated": datetime.now().isoformat(timespec="seconds"), "rows": rows}
     path = METRICS_DIR / f"{component}.json"
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    # ASCII-экранирование кириллицы: иначе DVC считает файл двоичным и не показывает метрики
+    path.write_text(json.dumps(payload, ensure_ascii=True, indent=2), encoding="utf-8")
     build_summary()
     return path
 

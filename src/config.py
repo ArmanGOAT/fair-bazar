@@ -7,6 +7,7 @@ DATA_DIR = ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"              # сырые снимки uzex.uz — НИКОГДА не удалять
 PROCESSED_DIR = DATA_DIR / "processed"  # разобранные таблицы (parquet)
 EXTERNAL_DIR = DATA_DIR / "external"    # скачанные курсы и мировые цены (пересоздаются, не в git)
+HISTORY_DIR = DATA_DIR / "history"      # накопленные сделки и котировальный лист нашей продукции (CSV, в git)
 MANUAL_DIR = DATA_DIR / "manual"        # то, что ведём руками: события, новости, обязанные продавцы (в git)
 GOLDEN_DIR = DATA_DIR / "golden"        # ручная разметка для проверки моделей
 CARDS_DIR = PROCESSED_DIR / "cards"     # карточки LLM-объяснений (json)

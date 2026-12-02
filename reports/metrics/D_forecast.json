@@ -1,24 +1,24 @@
 {
   "component": "D_forecast",
-  "updated": "2026-12-02T22:53:38",
+  "updated": "2026-12-03T00:19:49",
   "rows": [
     {
-      "metric": "propane: Brier (меньше = лучше)",
+      "metric": "propane: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
       "model": null,
       "baseline": 0.04899093881908597,
-      "target": "модель < бейзлайн (model пусто = Chronos не установлен)"
+      "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
     },
     {
-      "metric": "ai92: Brier (меньше = лучше)",
+      "metric": "ai92: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
       "model": null,
       "baseline": 0.051550092710464276,
-      "target": "модель < бейзлайн (model пусто = Chronos не установлен)"
+      "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
     },
     {
-      "metric": "flour: Brier (меньше = лучше)",
+      "metric": "flour: Brier (\u043c\u0435\u043d\u044c\u0448\u0435 = \u043b\u0443\u0447\u0448\u0435)",
       "model": null,
       "baseline": 0.0,
-      "target": "модель < бейзлайн (model пусто = Chronos не установлен)"
+      "target": "\u043c\u043e\u0434\u0435\u043b\u044c < \u0431\u0435\u0439\u0437\u043b\u0430\u0439\u043d (model \u043f\u0443\u0441\u0442\u043e = Chronos \u043d\u0435 \u0443\u0441\u0442\u0430\u043d\u043e\u0432\u043b\u0435\u043d)"
     }
   ]
 }

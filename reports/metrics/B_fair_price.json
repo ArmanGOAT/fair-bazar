@@ -1,63 +1,63 @@
 {
   "component": "B_fair_price",
-  "updated": "2026-12-02T22:53:38",
+  "updated": "2026-12-03T00:19:48",
   "rows": [
     {
-      "metric": "propane: покрытие коридора (чистые недели)",
+      "metric": "propane: \u043f\u043e\u043a\u0440\u044b\u0442\u0438\u0435 \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0430 (\u0447\u0438\u0441\u0442\u044b\u0435 \u043d\u0435\u0434\u0435\u043b\u0438)",
       "model": 0.8977272727272727,
       "baseline": 0.9431818181818182,
-      "target": "0.85–0.95"
+      "target": "0.85\u20130.95"
     },
     {
-      "metric": "propane: тревог в год на чистых неделях",
+      "metric": "propane: \u0442\u0440\u0435\u0432\u043e\u0433 \u0432 \u0433\u043e\u0434 \u043d\u0430 \u0447\u0438\u0441\u0442\u044b\u0445 \u043d\u0435\u0434\u0435\u043b\u044f\u0445",
       "model": 3.5454545454545454,
       "baseline": 1.1818181818181819,
-      "target": "≤ 1"
+      "target": "\u2264 1"
     },
     {
-      "metric": "propane: рекомендуемый метод",
+      "metric": "propane: \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u043c\u044b\u0439 \u043c\u0435\u0442\u043e\u0434",
       "model": "baseline",
-      "target": "сверить с config.FAIR_PRICE_METHOD"
+      "target": "\u0441\u0432\u0435\u0440\u0438\u0442\u044c \u0441 config.FAIR_PRICE_METHOD"
     },
     {
-      "metric": "propane: опережение регулятора, недель",
+      "metric": "propane: \u043e\u043f\u0435\u0440\u0435\u0436\u0435\u043d\u0438\u0435 \u0440\u0435\u0433\u0443\u043b\u044f\u0442\u043e\u0440\u0430, \u043d\u0435\u0434\u0435\u043b\u044c",
       "model": 14.0,
       "baseline": 10.0,
-      "target": "≥ 3"
+      "target": "\u2265 3"
     },
     {
-      "metric": "ai92: покрытие коридора (чистые недели)",
+      "metric": "ai92: \u043f\u043e\u043a\u0440\u044b\u0442\u0438\u0435 \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0430 (\u0447\u0438\u0441\u0442\u044b\u0435 \u043d\u0435\u0434\u0435\u043b\u0438)",
       "model": 0.8356164383561644,
       "baseline": 0.8904109589041096,
-      "target": "0.85–0.95"
+      "target": "0.85\u20130.95"
     },
     {
-      "metric": "ai92: тревог в год на чистых неделях",
+      "metric": "ai92: \u0442\u0440\u0435\u0432\u043e\u0433 \u0432 \u0433\u043e\u0434 \u043d\u0430 \u0447\u0438\u0441\u0442\u044b\u0445 \u043d\u0435\u0434\u0435\u043b\u044f\u0445",
       "model": 3.205479452054795,
       "baseline": 0.7123287671232877,
-      "target": "≤ 1"
+      "target": "\u2264 1"
     },
     {
-      "metric": "ai92: рекомендуемый метод",
+      "metric": "ai92: \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u043c\u044b\u0439 \u043c\u0435\u0442\u043e\u0434",
       "model": "baseline",
-      "target": "сверить с config.FAIR_PRICE_METHOD"
+      "target": "\u0441\u0432\u0435\u0440\u0438\u0442\u044c \u0441 config.FAIR_PRICE_METHOD"
     },
     {
-      "metric": "flour: покрытие коридора (чистые недели)",
+      "metric": "flour: \u043f\u043e\u043a\u0440\u044b\u0442\u0438\u0435 \u043a\u043e\u0440\u0438\u0434\u043e\u0440\u0430 (\u0447\u0438\u0441\u0442\u044b\u0435 \u043d\u0435\u0434\u0435\u043b\u0438)",
       "model": 0.9764705882352941,
       "baseline": 0.9176470588235294,
-      "target": "0.85–0.95"
+      "target": "0.85\u20130.95"
     },
     {
-      "metric": "flour: тревог в год на чистых неделях",
+      "metric": "flour: \u0442\u0440\u0435\u0432\u043e\u0433 \u0432 \u0433\u043e\u0434 \u043d\u0430 \u0447\u0438\u0441\u0442\u044b\u0445 \u043d\u0435\u0434\u0435\u043b\u044f\u0445",
       "model": 0.0,
       "baseline": 0.0,
-      "target": "≤ 1"
+      "target": "\u2264 1"
     },
     {
-      "metric": "flour: рекомендуемый метод",
+      "metric": "flour: \u0440\u0435\u043a\u043e\u043c\u0435\u043d\u0434\u0443\u0435\u043c\u044b\u0439 \u043c\u0435\u0442\u043e\u0434",
       "model": "model",
-      "target": "сверить с config.FAIR_PRICE_METHOD"
+      "target": "\u0441\u0432\u0435\u0440\u0438\u0442\u044c \u0441 config.FAIR_PRICE_METHOD"
     }
   ]
 }

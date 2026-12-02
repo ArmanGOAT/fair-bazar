@@ -1,0 +1,61 @@
+name: collect
+
+# Биржа показывает сделки и котировальный лист только «за сегодня», поэтому собираем 3 раза в день.
+# Ташкент = UTC+5: 11:00, 14:00, 17:00 по Ташкенту, по будням.
+on:
+  schedule:
+    - cron: "0 6 * * 1-5"
+    - cron: "0 9 * * 1-5"
+    - cron: "0 12 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Установка зависимостей (только для сбора и разбора)
+        run: pip install pandas numpy pyarrow requests lxml rapidfuzz
+
+      - name: Сбор и разбор (раз в неделю по понедельникам утром — ещё и история недельных цен)
+        run: |
+          if [ "$(date -u +%u%H)" = "106" ]; then
+            python -m scripts.run_daily --quotes
+          else
+            python -m scripts.run_daily
+          fi
+
+      - name: Коммит истории, если она изменилась
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/history/*.csv
+          if git diff --cached --quiet; then
+            echo "История не изменилась"
+          else
+            git commit -m "data: сбор $(date -u +%Y-%m-%d_%H%M)"
+            git pull --rebase
+            git push
+          fi
+
+      - name: Резервная копия сырых снимков
+        uses: actions/upload-artifact@v4
+        with:
+          name: raw-${{ github.run_id }}
+          path: data/raw/
+          retention-days: 90
+          if-no-files-found: warn

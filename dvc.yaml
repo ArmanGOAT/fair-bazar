@@ -1,0 +1,75 @@
+# Цепочка Fair Bazar для DVC. Запуск: make repro (или dvc repro).
+# DVC пересчитывает только шаги, у которых изменились данные или код.
+stages:
+  collect:  # сбор с биржи: каждый раз заново (биржа показывает только «сегодня»)
+    cmd: python -m scripts.run_daily --quotes
+    always_changed: true
+    deps:
+      - scripts/run_daily.py
+      - src/pipelines/collect_uzex.py
+      - src/pipelines/parse_uzex.py
+    outs:
+      - data/raw/quotes: {persist: true}
+      - data/raw/sheet: {persist: true}
+      - data/raw/deals: {persist: true}
+      - data/raw/bargains: {persist: true}
+      - data/raw/daily: {persist: true}
+      - data/processed/weekly_quotes.parquet
+      - data/processed/deals.parquet
+      - data/processed/sheet.parquet
+      - data/processed/lots.parquet
+      - data/processed/lots_preferential.parquet
+
+  external:  # курсы ЦБ, мировые цены, погода, сводки биржи: докачивает новое
+    cmd: python -m scripts.run_external
+    always_changed: true
+    deps:
+      - scripts/run_external.py
+      - src/pipelines/external.py
+      - src/pipelines/weather.py
+      - src/pipelines/digests.py
+    outs:
+      - data/external/fx.csv: {persist: true}
+      - data/external/world_prices.csv
+      - data/external/weather.csv
+      - data/raw/digests: {persist: true}
+      - data/processed/weekly_digests.parquet
+
+  weekly:  # признаки -> нормальная цена -> аномалии -> тревоги
+    cmd: python -m scripts.run_weekly --no-download
+    deps:
+      - scripts/run_weekly.py
+      - src/config.py
+      - src/pipelines/build_features.py
+      - src/models
+      - data/manual
+      - data/processed/weekly_quotes.parquet
+      - data/processed/deals.parquet
+      - data/processed/lots.parquet
+      - data/processed/weekly_digests.parquet
+      - data/external/fx.csv
+      - data/external/world_prices.csv
+      - data/external/weather.csv
+    outs:
+      - data/processed/weekly.parquet
+      - data/processed/index_table.parquet
+      - data/processed/seller_features.parquet
+      - data/processed/seller_shares.parquet
+      - data/processed/seller_flags.parquet
+      - data/processed/effective_supply.parquet
+
+  evaluate:  # проверка моделей против бейзлайнов
+    cmd: python -m scripts.run_evaluate
+    deps:
+      - scripts/run_evaluate.py
+      - src/models
+      - src/evaluation
+      - data/processed/weekly.parquet
+    outs:
+      - reports/SUMMARY.md: {cache: false}
+    metrics:
+      - reports/metrics/A_lot_parser.json: {cache: false}
+      - reports/metrics/B_fair_price.json: {cache: false}
+      - reports/metrics/C_anomalies.json: {cache: false}
+      - reports/metrics/D_forecast.json: {cache: false}
+      - reports/metrics/E_early_warning.json: {cache: false}
