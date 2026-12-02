@@ -73,9 +73,12 @@
 2. **Учимся только на «чистых» неделях.** Периоды манипуляций и потолков исключены (`config.PRODUCTS`).
 3. **LLM предлагает, код решает.** Ссылка, которой не было в поиске, и причина после скачка отбрасываются.
 
-Подробнее:
+Подробнее — **начните с [docs/status.md](docs/status.md)**: что работает, что нет и что делать дальше.
+- [docs/project-description.md](docs/project-description.md) — полное описание проекта: заявка, проблема, клиенты, монетизация, план;
 - [docs/how-it-works.md](docs/how-it-works.md) — где мы стоим, один продавец против многих, шаги 2–4 на примере, ИИ-цепочка, спрос;
-- [docs/models-and-competition.md](docs/models-and-competition.md) — каждая модель, конкуренты, почему мы.
+- [docs/models-and-competition.md](docs/models-and-competition.md) — каждая модель, конкуренты, почему мы;
+- [docs/frontend.md](docs/frontend.md) — как должен выглядеть сайт (просто, как светофор);
+- [docs/mlsd-scorecard.md](docs/mlsd-scorecard.md) — ревью дизайна по ML System Design.
 
 ## 4. Структура проекта
 
@@ -86,10 +89,10 @@ fair-bazar/
 │   ├── pipelines/           ДАННЫЕ: сбор -> разбор -> признаки
 │   ├── models/              МОДЕЛИ: fair_price, anomalies, forecast, alerts
 │   ├── llm/                 LLM: разбор лотов, поиск новостей, агент, проверки
-│   ├── evaluation/          метрики, бэктест, синтетика, отчёты
+│   ├── evaluation/          метрики, бэктест, синтетические вставки для проверки, отчёты
 │   ├── api/                 REST API (FastAPI)
 │   └── dashboard/           демо для питча (Streamlit)
-├── scripts/                 точки запуска: run_daily, run_weekly, run_evaluate, make_sample_data
+├── scripts/                 точки запуска: run_daily, run_weekly, run_evaluate
 ├── experiments/             ноутбуки 01–05: только эксперименты, логика — в src/
 ├── reports/                 SUMMARY.md + metrics/*.json + figures/
 ├── data/                    raw / processed / external / golden (в git только golden)
@@ -97,6 +100,8 @@ fair-bazar/
 ```
 
 ## 5. Быстрый старт
+
+Нужен Python 3.10+.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
