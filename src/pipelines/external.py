@@ -21,6 +21,7 @@ HEADERS = {"User-Agent": USER_AGENT}
 CBU_ALL_URL = "https://cbu.uz/ru/arkhiv-kursov-valyut/json/all/{day}/"
 EIA_URL = "https://www.eia.gov/dnav/pet/hist_xls/{series}d.xls"
 WORLD_BANK_PAGE = "https://www.worldbank.org/en/research/commodity-markets"
+FAO_MIRROR_URL = "https://raw.githubusercontent.com/tezamo/FPMA/main/all_commodity/international_commodity.csv"
 
 
 def to_week(dates: pd.Series) -> pd.Series:
@@ -101,11 +102,29 @@ def fetch_worldbank(column: str) -> pd.DataFrame:
     return weeks.merge(df[["month", "value"]], on="month")[["week", "value"]]
 
 
+def monthly_to_weekly(df: pd.DataFrame) -> pd.DataFrame:
+    """month, value -> week, value: каждая неделя получает цену своего месяца."""
+    weeks = pd.DataFrame({"week": pd.date_range(df["month"].min(), df["month"].max() + pd.offsets.MonthEnd(1), freq="W-MON")})
+    weeks["month"] = weeks["week"].dt.to_period("M").dt.start_time
+    return weeks.merge(df[["month", "value"]], on="month")[["week", "value"]]
+
+
+def fetch_fao(series: str) -> pd.DataFrame:
+    """Экспортные цены FAO GIEWS (зеркало на GitHub) -> неделя. series — название ряда, например казахская пшеница."""
+    df = pd.read_csv(io.BytesIO(requests.get(FAO_MIRROR_URL, headers=HEADERS, timeout=120).content))
+    df = df[df["commodity_name"] == series].copy()
+    df["month"] = pd.to_datetime(df["date"]).dt.to_period("M").dt.start_time
+    df["value"] = pd.to_numeric(df["price_usd"], errors="coerce")
+    return monthly_to_weekly(df.groupby("month", as_index=False)["value"].mean())
+
+
 def update_world() -> pd.DataFrame:
     parts = []
     for product, source in WORLD_SOURCES.items():
         if source["source"] == "eia":
             df = fetch_eia(source["series"])
+        elif source["source"] == "fao":
+            df = fetch_fao(source["series"])
         else:
             df = fetch_worldbank(source["column"])
         df["product"] = product
@@ -120,8 +139,11 @@ def update_world() -> pd.DataFrame:
 
 
 def update_all() -> None:
+    from src.pipelines import weather
+
     update_fx()
     update_world()
+    weather.update_weather()
 
 
 def load_external() -> dict[str, pd.DataFrame]:

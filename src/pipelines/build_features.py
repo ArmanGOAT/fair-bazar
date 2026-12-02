@@ -12,12 +12,32 @@ from src.pipelines.storage import load_table, save_table, table_exists
 
 
 def weekly_deals(deals: pd.DataFrame) -> pd.DataFrame:
-    """Сделки -> неделя: продано тонн, число сделок, медианная цена сделки."""
+    """Сделки (наш ежедневный сбор) -> неделя: продано тонн, число сделок, медианная цена сделки."""
     deals = deals.copy()
     deals["week"] = to_week(deals["date"])
     return deals.groupby(["week", "product"], as_index=False).agg(
-        sold_t=("volume_t", "sum"), deals=("price", "size"), deal_price=("price", "median"),
+        deals_sold_t=("volume_t", "sum"), deals=("price", "size"), deal_price=("price", "median"),
     )
+
+
+def add_digests(df: pd.DataFrame) -> pd.DataFrame:
+    """Недельные сводки биржи (с 2022 года, не каждая неделя): выставлено, продано, покупателей в день."""
+    if not table_exists("weekly_digests"):
+        return df
+    digests = load_table("weekly_digests")[["week", "product", "offered_t", "sold_t", "buyers_per_day"]]
+    digests = digests.rename(columns={"buyers_per_day": "buyers"})
+    return df.merge(digests, on=["week", "product"], how="left")
+
+
+def add_weather(df: pd.DataFrame) -> pd.DataFrame:
+    """Погода в Ташкенте за неделю: холод = спрос на газ для отопления."""
+    from src.config import EXTERNAL_DIR
+
+    path = EXTERNAL_DIR / "weather.csv"
+    if not path.exists():
+        return df
+    weather = pd.read_csv(path, parse_dates=["week"])[["week", "temp_mean", "hdd", "cold_days"]]
+    return df.merge(weather, on="week", how="left")
 
 
 def add_events(df: pd.DataFrame, events: pd.DataFrame) -> pd.DataFrame:
@@ -56,6 +76,8 @@ def run() -> pd.DataFrame:
     df = load_table("weekly_quotes")
     if table_exists("deals"):
         df = df.merge(weekly_deals(load_table("deals")), on=["week", "product"], how="left")
+    df = add_digests(df)
+    df = add_weather(df)
 
     external = load_external()
     df = df.merge(external["fx"], on="week", how="left")

@@ -76,6 +76,20 @@ def sheet_to_lots(sheet: pd.DataFrame) -> pd.DataFrame:
     return lots[["date", "product", "seller", "warehouse", "volume_t", "start_price", "name"]].rename(columns={"name": "lot_name"})
 
 
+PREFERENTIAL_SHARE = 0.5  # старт ниже 50% медианы сделок дня — льготная продажа (например, газ для населения)
+
+
+def split_preferential(lots: pd.DataFrame, deals: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Делит лоты на рыночные и льготные. Льготные (Узбекнефтегаз ~2,1 млн/т при рынке ~11,6 млн/т)
+    искажают долю рынка и сравнение со сделками, поэтому проверки продавцов идут только по рыночным."""
+    deals = deals.copy()
+    deals["date"] = deals["date"].dt.normalize()
+    median = deals.groupby(["date", "product"], as_index=False)["price"].median().rename(columns={"price": "deal_median"})
+    lots = lots.merge(median, on=["date", "product"], how="left")
+    preferential = lots["start_price"] < PREFERENTIAL_SHARE * lots["deal_median"]
+    return lots[~preferential].drop(columns="deal_median"), lots[preferential].drop(columns="deal_median")
+
+
 def _parse_all(folder: str, parser, pattern: str = "*.html") -> pd.DataFrame | None:
     files = sorted((RAW_DIR / folder).glob(pattern))
     if not files:
@@ -100,7 +114,12 @@ def run() -> None:
     sheet = _parse_all("sheet", parse_sheet_file)
     if sheet is not None:
         save_table(sheet, "sheet")
-        save_table(sheet_to_lots(sheet), "lots")
+        lots = sheet_to_lots(sheet)
+        if deals is not None:
+            lots, preferential = split_preferential(lots, deals)
+            save_table(preferential, "lots_preferential")
+            print(f"[parse] льготных лотов отделено: {len(preferential)}")
+        save_table(lots, "lots")
         print(f"[parse] котировальный лист по нашим товарам: {len(sheet)} строк")
         last = sheet[sheet["snapshot"] == sheet["snapshot"].max()]
         if last.empty:

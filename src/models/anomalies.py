@@ -7,13 +7,14 @@ import numpy as np
 import pandas as pd
 from sklearn.ensemble import IsolationForest
 
-MARKET_FEATURES = ["offered_vs_8w", "sold_vs_8w", "deals_vs_8w", "sold_share", "buyers_vs_8w", "price_chg"]
+# Сводки биржи бывают не каждую неделю, поэтому «норму» для них считаем по длинному окну (52 строки)
+MARKET_FEATURES = ["offered_vs_norm", "sold_share", "buyers_vs_norm", "deals_vs_norm", "price_chg"]
 SELLER_FEATURES = ["start_gap", "volume_vs_own", "sync_share"]
 
 
-def _vs_rolling_median(series: pd.Series, window: int) -> pd.Series:
+def _vs_rolling_median(series: pd.Series, window: int, min_periods: int | None = None) -> pd.Series:
     """Значение относительно медианы прошлых недель (без текущей): +0.2 = на 20% выше нормы."""
-    past_median = series.rolling(window, min_periods=window // 2).median().shift(1)
+    past_median = series.rolling(window, min_periods=min_periods or window // 2).median().shift(1)
     return series / past_median - 1
 
 
@@ -21,10 +22,10 @@ def market_features(weekly: pd.DataFrame) -> pd.DataFrame:
     """Признаки рынка за неделю. Считаются только из тех данных, что уже есть (остальные — пусто)."""
     df = weekly.sort_values(["product", "week"]).copy()
     by_product = df.groupby("product")
-    sources = {"offered_vs_8w": "offered_t", "sold_vs_8w": "sold_t", "deals_vs_8w": "deals", "buyers_vs_8w": "buyers"}
+    sources = {"offered_vs_norm": "offered_t", "buyers_vs_norm": "buyers", "deals_vs_norm": "deals"}
     for feature, column in sources.items():
         if column in df:
-            df[feature] = by_product[column].transform(lambda s: _vs_rolling_median(s, 8))
+            df[feature] = by_product[column].transform(lambda s: _vs_rolling_median(s, 52, min_periods=4))
     if "sold_t" in df and "offered_t" in df:
         df["sold_share"] = df["sold_t"] / df["offered_t"]
     df["price_chg"] = df["price"] / by_product["price"].shift(1) - 1

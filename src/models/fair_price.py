@@ -8,12 +8,14 @@ import numpy as np
 import pandas as pd
 from lightgbm import LGBMRegressor
 
-from src.config import CALIBRATION_WEEKS, COVERAGE, PRODUCTS, TRAIN_START
+from src.config import CALIBRATION_WEEKS, COVERAGE, PRODUCTS, TRAIN_START, TRAIN_YEARS
 
 FEATURES = [
     "parity_chg_4w", "usd_uzs_chg_4w", "rub_uzs_chg_4w", "kzt_uzs_chg_4w",
     "week_sin", "week_cos", "export_ban",
 ]
+# Погода (temp_mean, hdd) проверена 02.12.2026: ухудшила пропан (ложных тревог 3,5 -> 4,7 в год),
+# сезон уже учтён week_sin/week_cos. Погода остаётся в таблице weekly для прогноза.
 QUANTILES = {"low": (1 - COVERAGE) / 2, "mid": 0.5, "high": 1 - (1 - COVERAGE) / 2}
 
 
@@ -33,7 +35,11 @@ def target(df: pd.DataFrame) -> pd.Series:
 def fit(train: pd.DataFrame) -> dict:
     """3 квантильные модели + конформная калибровка ширины коридора (CQR)."""
     train = train.dropna(subset=FEATURES + ["price", "parity"]).sort_values("week")
-    if len(train) < CALIBRATION_WEEKS + 52:
+    min_rows = CALIBRATION_WEEKS + 52
+    recent = train[train["week"] >= train["week"].max() - pd.DateOffset(years=TRAIN_YEARS)]
+    # Редкие ряды (АИ-92 торгуется не каждую неделю): если за N лет мало точек — берём последние min_rows
+    train = recent if len(recent) >= min_rows else train.tail(min_rows)
+    if len(train) < min_rows:
         raise ValueError(f"Мало чистых недель для обучения: {len(train)}")
     fit_part = train.iloc[:-CALIBRATION_WEEKS]
     calib_part = train.iloc[-CALIBRATION_WEEKS:]

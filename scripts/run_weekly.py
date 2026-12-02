@@ -10,7 +10,7 @@ import pandas as pd
 
 from src.config import PRODUCTS
 from src.models import alerts, anomalies, fair_price, forecast, sellers
-from src.pipelines import build_features, external
+from src.pipelines import build_features, digests, external
 from src.pipelines.storage import load_table, save_table, table_exists
 
 
@@ -44,6 +44,7 @@ def anomaly_table(weekly: pd.DataFrame) -> pd.DataFrame:
             clean_scores = np.sort(anomalies.anomaly_score(model, clean, features))
             scores = anomalies.anomaly_score(model, df, features)
             df["anomaly_pctl"] = np.searchsorted(clean_scores, scores) / len(clean_scores)
+            df.loc[df[features].isna().any(axis=1), "anomaly_pctl"] = 0.0  # нет сводки за неделю — не судим
         parts.append(df[["week", "product", "anomaly_pctl"]])
     return pd.concat(parts, ignore_index=True)
 
@@ -91,7 +92,8 @@ def add_seller_tables() -> None:
 
 def main() -> None:
     if "--no-download" not in sys.argv:
-        external.update_all()  # курсы ЦБ и мировые цены (докачиваются только новые недели)
+        external.update_all()  # курсы ЦБ, мировые цены, погода (докачиваются только новые недели)
+        digests.run()          # недельные сводки биржи (скачиваются только новые)
     weekly = build_features.run()
     weekly = weekly.dropna(subset=["parity"])  # без мировой цены и курса справедливую цену не посчитать
     table = fair_price_table(weekly)

@@ -49,7 +49,8 @@ def evaluate_fair_price(weekly: pd.DataFrame) -> dict:
 def evaluate_anomalies(weekly: pd.DataFrame) -> None:
     market = anomalies.market_features(weekly)
     rows = []
-    shifts = {"offered_vs_8w": -0.4, "sold_vs_8w": -0.4, "deals_vs_8w": -0.4, "price_chg": 0.1, "buyers_vs_8w": 0.3}
+    # Сигнатура пропана-2025: объём вниз, всё раскуплено, покупателей больше, цена вверх
+    shifts = {"offered_vs_norm": -0.4, "sold_share": 0.05, "buyers_vs_norm": 0.3, "deals_vs_norm": -0.4, "price_chg": 0.1}
     for product in PRODUCTS:
         df = market[market["product"] == product]
         clean = df[fair_price.clean_weeks(df, product)]
@@ -59,12 +60,17 @@ def evaluate_anomalies(weekly: pd.DataFrame) -> None:
                          "target": "ждём ≥30 недель сделок (сейчас есть только изменение цены)"})
             continue
         clean = clean.dropna(subset=features)
-        test = inject(clean, {feature: shifts.get(feature, 0.2) for feature in features})
         model = anomalies.fit_isolation_forest(clean, features)
-        rows.append({"metric": f"{product}: доля пойманных вставок при 5% ложных",
-                     "model": metrics.recall_at_fpr(test["label"], anomalies.anomaly_score(model, test, features)),
-                     "baseline": metrics.recall_at_fpr(test["label"], anomalies.zscore_score(test, features)),
-                     "target": "выше бейзлайна"})
+        # Недель со сводками мало (~40), поэтому усредняем по 20 случайным вставкам
+        for strength in (1, 2):
+            recall_model, recall_base = [], []
+            for seed in range(20):
+                test = inject(clean, {f: shifts[f] * strength for f in features}, share=0.2, seed=seed)
+                recall_model.append(metrics.recall_at_fpr(test["label"], anomalies.anomaly_score(model, test, features), fpr=0.1))
+                recall_base.append(metrics.recall_at_fpr(test["label"], anomalies.zscore_score(test, features), fpr=0.1))
+            rows.append({"metric": f"{product}: пойманных вставок x{strength} при 10% ложных ({len(clean)} нед.)",
+                         "model": float(np.mean(recall_model)), "baseline": float(np.mean(recall_base)),
+                         "target": "выше бейзлайна"})
     save_metrics("C_anomalies", rows)
 
 
