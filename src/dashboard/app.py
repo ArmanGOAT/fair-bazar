@@ -80,6 +80,73 @@ GREEN_MAX = 0.05
 YELLOW_MAX = 0.15
 COLOR = {"green": "#2e9e5b", "yellow": "#e0a100", "red": "#d64545"}
 
+# Единый стиль. Меняйте цвета и размеры здесь, а не в разметке.
+CSS = """
+<style>
+:root {
+  --fb-green: #2e9e5b;
+  --fb-yellow: #e0a100;
+  --fb-red: #d64545;
+  --fb-ink: #1d2433;
+  --fb-muted: #5f6b7a;
+  --fb-card: #ffffff;
+  --fb-line: #e4e8ee;
+  --fb-radius: 14px;
+  --fb-font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+html, body, [class*="css"], .stApp { font-family: var(--fb-font); color: var(--fb-ink); }
+.block-container { padding-top: 2rem; padding-bottom: 3rem; max-width: 880px; }
+h1 { font-size: 2.1rem !important; font-weight: 800 !important; letter-spacing: -0.02em; margin-bottom: 0.25rem !important; }
+h2, h3 { font-weight: 700 !important; letter-spacing: -0.01em; }
+p, li { font-size: 1.02rem; line-height: 1.55; }
+.stCaption, [data-testid="stCaptionContainer"] { color: var(--fb-muted) !important; font-size: 0.95rem !important; }
+#MainMenu, footer, header[data-testid="stHeader"] { visibility: hidden; height: 0; }
+
+/* карточки товаров на главной */
+.fb-card {
+  background: var(--fb-card);
+  border: 1px solid var(--fb-line);
+  border-left: 8px solid var(--fb-muted);
+  border-radius: var(--fb-radius);
+  padding: 18px 18px 16px;
+  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+  margin-bottom: 10px;
+  min-height: 150px;
+}
+.fb-card.green { border-left-color: var(--fb-green); }
+.fb-card.yellow { border-left-color: var(--fb-yellow); }
+.fb-card.red { border-left-color: var(--fb-red); }
+.fb-name { font-size: 1.25rem; font-weight: 700; }
+.fb-verdict { font-size: 1.05rem; font-weight: 700; margin-top: 4px; }
+.fb-verdict.green { color: var(--fb-green); }
+.fb-verdict.yellow { color: #a87a00; }
+.fb-verdict.red { color: var(--fb-red); }
+.fb-note { color: var(--fb-muted); font-size: 0.95rem; margin-top: 8px; line-height: 1.45; }
+
+/* полоска «из чего цена» */
+.fb-split { display: flex; height: 40px; border-radius: 10px; overflow: hidden; font-weight: 700; color: #fff; font-size: 0.98rem; }
+.fb-split > div { display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+.fb-normal { background: var(--fb-green); }
+.fb-excess { background: var(--fb-red); }
+
+/* шапка товара */
+.fb-now { font-size: 1.05rem; color: var(--fb-muted); margin-bottom: 14px; }
+.fb-now b { color: var(--fb-ink); }
+
+/* кнопки */
+.stButton > button, [data-testid="stLinkButton"] a, [data-testid="stPopover"] button {
+  border-radius: 10px !important; font-weight: 600 !important; min-height: 44px;
+}
+
+/* телефон */
+@media (max-width: 640px) {
+  h1 { font-size: 1.7rem !important; }
+  .fb-card { min-height: auto; }
+  .fb-split { height: 46px; font-size: 0.9rem; }
+}
+</style>
+"""
+
 
 def status_of(index: float) -> str:
     if index < GREEN_MAX:
@@ -133,11 +200,10 @@ def render_home(index_df: pd.DataFrame, t: dict) -> None:
         with col:
             st.markdown(
                 f"""
-<div style="border-left:8px solid {COLOR[status]};padding:14px 16px;border-radius:12px;
-            background:rgba(128,128,128,0.08);margin-bottom:8px">
-  <div style="font-size:1.3rem;font-weight:700">{meta['name']}</div>
-  <div style="font-size:1.05rem;color:{COLOR[status]};font-weight:600">{verdict_text(status, t)}</div>
-  <div style="opacity:0.8;margin-top:6px">{t['per100'].format(x=round(row['art_index'] * 100))}</div>
+<div class="fb-card {status}">
+  <div class="fb-name">{meta['name']}</div>
+  <div class="fb-verdict {status}">{verdict_text(status, t)}</div>
+  <div class="fb-note">{t['per100'].format(x=round(row['art_index'] * 100))}</div>
 </div>
 """,
                 unsafe_allow_html=True,
@@ -160,8 +226,8 @@ def render_product(index_df: pd.DataFrame, product: str, t: dict) -> None:
 
     st.header(f"{meta['name']}: {verdict_text(status, t)}")
     st.markdown(
-        f"<span style='font-size:1.1rem'>{t['now']}: <b>{fmt_mln(last['price'])} сум/т</b>"
-        f" · {t['norm_upto']} <b>{fmt_mln(last['high'])}</b></span>",
+        f"<div class='fb-now'>{t['now']}: <b>{fmt_mln(last['price'])} сум/т</b>"
+        f" · {t['norm_upto']} <b>{fmt_mln(last['high'])}</b></div>",
         unsafe_allow_html=True,
     )
 
@@ -170,11 +236,9 @@ def render_product(index_df: pd.DataFrame, product: str, t: dict) -> None:
     st.markdown(f"**{t['split']}**")
     st.markdown(
         f"""
-<div style="display:flex;height:34px;border-radius:8px;overflow:hidden;font-weight:600;color:white">
-  <div style="width:{normal_pct}%;background:#2e9e5b;display:flex;align-items:center;justify-content:center">
-    {normal_pct} — {t['normal']}</div>
-  <div style="width:{100 - normal_pct}%;background:#d64545;display:flex;align-items:center;justify-content:center">
-    {100 - normal_pct} — {t['excess']}</div>
+<div class="fb-split">
+  <div class="fb-normal" style="width:{normal_pct}%">{normal_pct} — {t['normal']}</div>
+  <div class="fb-excess" style="width:{100 - normal_pct}%">{100 - normal_pct} — {t['excess']}</div>
 </div>
 """,
         unsafe_allow_html=True,
@@ -213,6 +277,7 @@ def render_product(index_df: pd.DataFrame, product: str, t: dict) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="Fair Bazar", page_icon="🟢", layout="centered")
+    st.markdown(CSS, unsafe_allow_html=True)
 
     lang = st.sidebar.radio("Язык / Til", options=["ru", "uz"],
                             format_func=lambda x: {"ru": "Русский", "uz": "Ўзбекча"}[x])
