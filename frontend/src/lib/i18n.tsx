@@ -101,6 +101,7 @@ const dict = {
     periodLabel: "Период графика",
     periods: { "26": "6 мес", "52": "1 год", "104": "2 года" } as Record<string, string>,
     sourcesTitle: "Источники",
+    noData: "Данных пока нет: API не вернул ни одного товара, а снимок пуст.",
     legendTitle: "Как читать оценку",
     legend: {
       green: "необъяснённая часть цены меньше 5%",
@@ -238,6 +239,7 @@ const dict = {
     periodLabel: "Grafik davri",
     periods: { "26": "6 oy", "52": "1 yil", "104": "2 yil" } as Record<string, string>,
     sourcesTitle: "Manbalar",
+    noData: "Hozircha ma’lumot yo‘q: API birorta tovar qaytarmadi, nusxa esa bo‘sh.",
     legendTitle: "Bahoni qanday o‘qish kerak",
     legend: {
       green: "narxning izohlanmagan qismi 5% dan kam",

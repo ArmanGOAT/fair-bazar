@@ -74,7 +74,9 @@ export function RegulatorView({ data }: { data: Item[] }) {
 
   if (!authed) return <Gate onOk={() => setAuthed(true)} />;
 
-  const item = data.find((d) => d.product === active)!;
+  // Выбранного товара может не быть (пропущен без данных) — берём первый доступный
+  const item = data.find((d) => d.product === active) ?? data[0];
+  if (!item) return <p className="mx-auto max-w-6xl px-4 py-16 text-muted">{t.noData}</p>;
   const { row, sellers, card } = item;
   const status = statusOf(row);
   const flagsBySeller = new Map<string, typeof sellers.flags>();
