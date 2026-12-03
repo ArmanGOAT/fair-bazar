@@ -5,6 +5,9 @@
 Формат ответов совпадает с frontend/src/lib/types.ts.
 """
 import json
+import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
@@ -163,3 +166,69 @@ def ask(body: Question):
     if not body.question.strip():
         raise HTTPException(422, "Пустой вопрос")
     return ask_assistant(body.question[:1000], body.product, body.lang)
+
+
+# --- Расследование по запросу: ИИ-агент разбирает одну неделю в фоне ---------------------------
+# Кэш — сами файлы карточек в CARDS_DIR: есть файл -> агент уже отработал, повторно не запускаем.
+_executor = ThreadPoolExecutor(max_workers=1)  # Ollama локальная — по одному заданию за раз
+_jobs: dict[tuple[str, str], dict] = {}        # (товар, неделя) -> {"status": ..., "error": ...}
+_jobs_lock = threading.Lock()
+
+
+def _check_week(product: str, week: str) -> None:
+    """Неделя — YYYY-MM-DD и есть в таблице индекса по этому товару, иначе 404."""
+    _check_product(product)
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", week):
+        raise HTTPException(404, "Неделя должна быть в формате YYYY-MM-DD")
+    table = load_table("index_table")
+    if table[(table["product"] == product) & (table["week"] == pd.Timestamp(week))].empty:
+        raise HTTPException(404, "Нет данных за эту неделю")
+
+
+def _card_path(product: str, week: str):
+    return CARDS_DIR / f"{product}_{week}.json"
+
+
+def _run_job(product: str, week: str) -> None:
+    """Выполняется в фоновом потоке. Любая ошибка -> статус failed с короткой причиной."""
+    from src.llm import explainer
+    from src.llm.client import OllamaUnavailable
+
+    key = (product, week)
+    try:
+        spike = (pd.Timestamp(week) + pd.Timedelta(days=6)).strftime("%Y-%m-%d")  # как в run_weekly
+        explainer.explain_alert(product, week, spike)
+        result = {"status": "ready", "error": None}
+    except OllamaUnavailable:
+        result = {"status": "failed", "error": "Ollama не запущена"}
+    except Exception as exc:  # noqa: BLE001 — любую поломку агента показываем пользователю
+        result = {"status": "failed", "error": f"Ошибка агента: {str(exc)[:120]}"}
+    with _jobs_lock:
+        _jobs[key] = result
+
+
+@app.post("/investigate/{product}/{week}")
+def investigate_start(product: str, week: str):
+    """Запускает агента на неделю: ready — карточка уже есть, running — уже идёт, started — запущено."""
+    _check_week(product, week)
+    if _card_path(product, week).exists():
+        return {"status": "ready"}
+    with _jobs_lock:
+        if _jobs.get((product, week), {}).get("status") == "running":
+            return {"status": "running"}
+        _jobs[(product, week)] = {"status": "running", "error": None}
+    _executor.submit(_run_job, product, week)
+    return {"status": "started"}
+
+
+@app.get("/investigate/{product}/{week}")
+def investigate_status(product: str, week: str):
+    """Статус: none | running | ready | failed (+ error)."""
+    _check_week(product, week)
+    with _jobs_lock:
+        job = _jobs.get((product, week))
+    if job and job["status"] in ("running", "failed"):
+        return job
+    if _card_path(product, week).exists():
+        return {"status": "ready", "error": None}
+    return {"status": "none", "error": None}

@@ -44,6 +44,12 @@ export interface Card {
   sources: Source[];
 }
 
+/** GET /investigate/{product}/{week} — состояние фонового разбора ИИ-агентом. */
+export interface InvestigationStatus {
+  status: "none" | "running" | "ready" | "failed";
+  error: string | null;
+}
+
 /** /sellers/{product} — только для регулятора. */
 export interface SellerShare {
   product: ProductId;
