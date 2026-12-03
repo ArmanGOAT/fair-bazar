@@ -17,3 +17,10 @@ data/raw/
 data/processed/* 2.*
 
 data/external/* 2.*
+
+# Telegram-канал: история постов (id сообщений) и превью картинок — у каждой машины свои
+data/processed/channel_state.json
+data/processed/channel_preview/
+
+# локальные настройки Claude Code (превью-серверы)
+.claude/
