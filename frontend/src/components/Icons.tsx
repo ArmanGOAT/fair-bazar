@@ -3,14 +3,22 @@ import type { SVGProps } from "react";
 const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 export function Logo(props: SVGProps<SVGSVGElement>) {
-  // Знак проекта: полоса — коридор «нормальной» цены, линия цены выходит из неё,
-  // красная точка — цена ушла выше нормы. Тот же рисунок лежит в app/icon.svg (вкладка браузера).
+  // Знак проекта: белая лестница — «нормальная» цена; линия роста идёт над ней параллельно,
+  // а красный участок — цена ушла выше нормы. Тот же рисунок лежит в app/icon.svg (вкладка браузера).
   return (
     <svg viewBox="0 0 40 40" aria-hidden {...props}>
-      <rect width="40" height="40" rx="9" fill="#1f3a68" />
-      <rect x="6" y="17" width="28" height="9" rx="1.5" fill="#fff" opacity="0.16" />
-      <path d="M6 24 L13 22 L19 23.5 L25 19 L30 16 L34 9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="34" cy="9" r="2.6" fill="#f04438" />
+      <rect width="40" height="40" rx="10" fill="#1f3a68" />
+      <g fill="#fff">
+        <rect x="6" y="28.5" width="4.7" height="5.5" />
+        <rect x="10.67" y="25.9" width="4.7" height="8.1" />
+        <rect x="15.33" y="23.3" width="4.7" height="10.7" />
+        <rect x="20" y="20.7" width="4.7" height="13.3" />
+        <rect x="24.67" y="18.1" width="4.7" height="15.9" />
+        <rect x="29.33" y="15.5" width="4.67" height="18.5" />
+      </g>
+      <path d="M6 24.5 L10.67 21.9 L15.33 19.3 L20 16.7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M20 16.7 L24.67 14.1 L29.33 11.5" fill="none" stroke="#f04438" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="29.33" cy="11.5" r="2.2" fill="#f04438" />
     </svg>
   );
 }
