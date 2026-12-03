@@ -21,10 +21,15 @@ export function Header() {
 
   return (
     <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-line">
-      <div className="mx-auto max-w-6xl h-16 px-4 flex items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2.5 min-w-0" onClick={() => setOpen(false)}>
-          <Logo className="w-9 h-9 shrink-0" />
-          <span className="font-bold text-lg tracking-tight text-ink truncate">{t.siteName}</span>
+      <div className="mx-auto max-w-6xl h-20 px-4 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-3 min-w-0" onClick={() => setOpen(false)}>
+          <Logo className="w-12 h-12 shrink-0" />
+          <span
+            className="font-extrabold text-2xl sm:text-[28px] leading-none tracking-tight text-ink truncate"
+            style={{ fontFamily: "var(--font-display)" }}
+          >
+            {t.siteName}
+          </span>
         </Link>
 
         <div className="flex items-center gap-2 sm:gap-6">
@@ -56,7 +61,7 @@ export function Header() {
                   lang === l ? "bg-navy text-white font-semibold" : "text-muted hover:text-ink"
                 }`}
               >
-                {l === "uz" ? "Ўзбекча" : "Русский"}
+                {l === "uz" ? "Özbekça" : "Русский"}
               </button>
             ))}
           </div>

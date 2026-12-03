@@ -1,7 +1,13 @@
 import type { IndexRow, ProductId } from "./types";
 
 // Порядок = порядок на сайте. Мука в конце: на бирже её не торгуют с 08.2025.
+// Настоящие товары биржи (данные из API или снимка).
 export const PRODUCT_IDS: ProductId[] = ["propane", "ai92", "wheat", "sugar", "flour"];
+// Демо-макеты: выдуманные ряды, чтобы показать, как работает сервис. Помечаются на всех экранах.
+export const DEMO_IDS: ProductId[] = ["demo_rice", "demo_oil", "demo_meat", "demo_milk", "demo_potato", "demo_eggs"];
+export const ALL_IDS: ProductId[] = [...PRODUCT_IDS, ...DEMO_IDS];
+
+export const isDemo = (id: ProductId) => id.startsWith("demo_");
 
 export const PRODUCTS: Record<
   ProductId,
@@ -13,6 +19,12 @@ export const PRODUCTS: Record<
   wheat: { ru: "Пшеница 3 класса", uz: "3-sinf bug‘doy", shortRu: "Пшеница", shortUz: "Bug‘doy", icon: "wheat", familyTonsPerMonth: 0.02 },
   sugar: { ru: "Сахар-песок", uz: "Shakar", shortRu: "Сахар", shortUz: "Shakar", icon: "sugar", familyTonsPerMonth: 0.006 },
   flour: { ru: "Мука 1 сорт", uz: "1-nav un", shortRu: "Мука", shortUz: "Un", icon: "bag", familyTonsPerMonth: 0.015 },
+  demo_rice: { ru: "Рис (демо)", uz: "Guruch (demo)", shortRu: "Рис", shortUz: "Guruch", icon: "wheat", familyTonsPerMonth: 0.03 },
+  demo_oil: { ru: "Масло подсолнечное (демо)", uz: "Kungaboqar moyi (demo)", shortRu: "Масло", shortUz: "Moy", icon: "bag", familyTonsPerMonth: 0.02 },
+  demo_meat: { ru: "Говядина (демо)", uz: "Mol göşti (demo)", shortRu: "Говядина", shortUz: "Göşt", icon: "fuel", familyTonsPerMonth: 0.02 },
+  demo_milk: { ru: "Молоко (демо)", uz: "Süt (demo)", shortRu: "Молоко", shortUz: "Süt", icon: "sugar", familyTonsPerMonth: 0.05 },
+  demo_potato: { ru: "Картофель (демо)", uz: "Kartoşka (demo)", shortRu: "Картофель", shortUz: "Kartoşka", icon: "flame", familyTonsPerMonth: 0.03 },
+  demo_eggs: { ru: "Яйца куриные (демо)", uz: "Tuxum (demo)", shortRu: "Яйца", shortUz: "Tuxum", icon: "bag", familyTonsPerMonth: 0.02 },
 };
 
 export type Status = "green" | "yellow" | "red";

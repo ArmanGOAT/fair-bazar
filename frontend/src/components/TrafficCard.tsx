@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { IndexRow, ProductId } from "@/lib/types";
-import { PRODUCTS, statusOf } from "@/lib/products";
+import { isDemo, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtDate, fmtMln, useLang } from "@/lib/i18n";
 import { ArrowRight, ProductIcon } from "./Icons";
 import { STATUS_STYLE, StatusBadge } from "./Status";
@@ -35,13 +35,12 @@ export function TrafficCard({ product, row, latestWeek }: { product: ProductId; 
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="mt-4 flex items-center gap-2">
         <StatusBadge status={status} />
+        {isDemo(product) && (
+          <span className="rounded-md border border-dashed border-muted px-2 py-0.5 text-xs font-medium text-muted">{t.demoBadge}</span>
+        )}
       </div>
-
-      <p className={`mt-3 text-[15px] leading-snug min-h-[2.75rem] ${extra > 0 ? "text-ink" : "text-muted"}`}>
-        {extra > 0 ? t.of100(extra) : t.of100zero}
-      </p>
 
       <div className="mt-4">
         <PriceSplitBar index={row.art_index} compact />

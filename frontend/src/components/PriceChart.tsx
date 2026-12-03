@@ -1,12 +1,20 @@
 "use client";
 
-import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { IndexRow } from "@/lib/types";
 import { fmtShortDate, useLang } from "@/lib/i18n";
 
 type Point = { week: string; price: number; band: [number, number]; high: number; over: boolean };
 
-export function PriceChart({ rows }: { rows: IndexRow[] }) {
+export function PriceChart({
+  rows,
+  selected,
+  onSelect,
+}: {
+  rows: IndexRow[];
+  selected?: string | null;
+  onSelect?: (week: string) => void;
+}) {
   const { lang, t } = useLang();
   const data: Point[] = rows.map((r) => ({
     week: r.week,
@@ -28,9 +36,15 @@ export function PriceChart({ rows }: { rows: IndexRow[] }) {
 
   return (
     <div>
-      <div className="h-72 sm:h-80 -ml-2">
+      <div className="h-72 sm:h-80 -ml-2 cursor-pointer">
         <ResponsiveContainer width="100%" height="100%">
-          <ComposedChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: 0 }}>
+          <ComposedChart
+            data={data}
+            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+            onClick={(state) => {
+              if (state?.activeLabel != null) onSelect?.(String(state.activeLabel));
+            }}
+          >
             <CartesianGrid stroke="#e6ebf1" vertical={false} />
             <XAxis dataKey="week" ticks={ticks} tickFormatter={tickFmt} tick={{ fontSize: 12, fill: "#5b6678" }}
               tickLine={false} axisLine={{ stroke: "#dde3ea" }} />
@@ -68,6 +82,7 @@ export function PriceChart({ rows }: { rows: IndexRow[] }) {
               }}
               activeDot={{ r: 5 }}
             />
+            {selected && <ReferenceLine x={selected} stroke="#1f3a68" strokeDasharray="3 3" strokeOpacity={0.6} />}
           </ComposedChart>
         </ResponsiveContainer>
       </div>
@@ -76,7 +91,7 @@ export function PriceChart({ rows }: { rows: IndexRow[] }) {
         <span className="inline-flex items-center gap-2"><span className="w-5 h-3 rounded-sm bg-ok/20" /> {t.chartNorm}</span>
         <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-bad" /> {t.red}</span>
       </div>
-      <p className="mt-2 text-xs text-muted">{t.chartNote}</p>
+      <p className="mt-2 text-xs text-muted">{t.chartNote} {t.pickHint}.</p>
     </div>
   );
 }
