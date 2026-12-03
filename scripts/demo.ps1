@@ -5,16 +5,19 @@
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -SkipBuild   # сайт уже собран
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -NoTunnel    # только локально, без публичного адреса
+#     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Stop        # погасить демо, оставшееся после Ctrl+C или закрытого окна
 #
 # Нужно один раз:
 #     winget install --id Cloudflare.cloudflared     (туннель, аккаунт не нужен)
 #     таблицы в data\processed (make all или scripts.run_daily --quotes, run_external, run_weekly)
 #
 # Скрипт сам пишет публичный адрес в .env (SITE_URL). Пост в канал НЕ отправляет — это отдельная команда,
-# которую он печатает в конце. Остановка: Enter в этом окне (гасит API, сайт и туннель).
+# которую он печатает в конце. Остановка: Enter в этом окне (гасит API, сайт и туннель);
+# после Ctrl+C или закрытого окна процессы остаются — их гасит -Stop.
 param(
     [switch]$SkipBuild,
     [switch]$NoTunnel,
+    [switch]$Stop,
     [int]$SitePort = 3000,
     [int]$ApiPort = 8000
 )
@@ -29,6 +32,26 @@ function Stop-Demo([object[]]$Procs) {
     foreach ($p in $Procs) {
         if ($p -and -not $p.HasExited) { taskkill /T /F /PID $p.Id | Out-Null }  # /T — вместе с дочерними (node, uvicorn)
     }
+}
+
+function Get-DemoLeftovers {
+    # Только процессы демо: uvicorn с нашим API, next start из этого проекта, туннель на порт сайта
+    Get-CimInstance Win32_Process | Where-Object {
+        $c = $_.CommandLine
+        $c -and (
+            ($c -like "*uvicorn*src.api.main:app*--port $ApiPort*") -or
+            ($c -like "*$Root\frontend*next*start*-p $SitePort*") -or
+            ($c -like "*cloudflared*tunnel*--url http://localhost:$SitePort*")
+        )
+    }
+}
+
+if ($Stop) {
+    $ErrorActionPreference = "Continue"  # дочерний процесс мог уже завершиться вместе с родителем — это не ошибка
+    $left = @(Get-DemoLeftovers)
+    foreach ($p in $left) { taskkill /T /F /PID $p.ProcessId 2>$null | Out-Null }
+    Write-Host "Остановлено процессов демо: $($left.Count)"
+    exit 0
 }
 
 function Wait-Http([string]$Url, [int]$Seconds) {
@@ -66,7 +89,7 @@ if (-not $Cloudflared) {
 if (-not $NoTunnel -and -not $Cloudflared) { $problems += "Нет cloudflared: winget install --id Cloudflare.cloudflared" }
 foreach ($port in @($SitePort, $ApiPort)) {
     if (Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue) {
-        $problems += "Порт $port занят — остановите dev-сервер или другой процесс на нём"
+        $problems += "Порт $port занят — остатки прошлого демо гасит scripts\demo.ps1 -Stop; иначе остановите dev-сервер"
     }
 }
 if ($problems.Count) {
