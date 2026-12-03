@@ -1,12 +1,14 @@
-"""Публичный Telegram-канал: бот публикует новые цены недели и даёт ссылки на страницы товаров.
+"""Публичный Telegram-канал: по отдельному посту на каждый товар с новыми торгами — картинка-карточка и подпись.
 
-Пост выходит, только когда у какого-то товара появилась неделя, которой ещё не было в канале.
+Подпись: сначала узбекский (новый латинский алфавит: ş, ç, ö, ğ — как на сайте), затем русский.
+Кнопка под постом ведёт на страницу товара на сайте.
+Пост выходит, только если у товара есть торги на последней неделе и эта неделя ещё не публиковалась.
 Что уже опубликовано — в data/processed/channel_state.json (товар -> последняя неделя).
 
 Настройка (переменные окружения или файл .env в корне):
     TELEGRAM_BOT_TOKEN   токен бота от @BotFather (бот — администратор канала с правом публикации)
     TELEGRAM_CHANNEL_ID  @имя_канала или числовой id (-100...)
-    SITE_URL             адрес сайта, например https://fairbazar.uz — для кнопок «Подробнее»
+    SITE_URL             адрес сайта, например https://fairbazar.uz — для кнопки «Подробнее»
 
 TELEGRAM_CHAT_ID — это чат команды для технических тревог (collect_uzex.notify), не канал.
 """
@@ -16,40 +18,79 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from src.channel.card import draw_card
 from src.config import PROCESSED_DIR
 from src.pipelines.storage import load_table
 
 STATE_PATH = PROCESSED_DIR / "channel_state.json"
+PREVIEW_DIR = PROCESSED_DIR / "channel_preview"
 
-# Порядок и названия — как на сайте (frontend/src/lib/products.ts)
+# Порядок как на сайте (frontend/src/lib/products.ts). Узбекский — в новом алфавите.
 PRODUCTS = {
-    "propane": ("Газ (пропан)", "Газ"),
-    "ai92": ("Бензин АИ-92", "Бензин"),
-    "wheat": ("Пшеница 3 класса", "Пшеница"),
-    "sugar": ("Сахар-песок", "Сахар"),
-    "flour": ("Мука 1 сорт", "Мука"),
+    "propane": {"ru": "Газ (пропан)", "short_ru": "Газ", "uz": "Gaz (propan)", "short_uz": "Gaz"},
+    "ai92": {"ru": "Бензин АИ-92", "short_ru": "Бензин", "uz": "AI-92 benzini", "short_uz": "Benzin"},
+    "wheat": {"ru": "Пшеница 3 класса", "short_ru": "Пшеница", "uz": "3-sinf buğdoy", "short_uz": "Buğdoy"},
+    "sugar": {"ru": "Сахар-песок", "short_ru": "Сахар", "uz": "Şakar", "short_uz": "Şakar"},
+    "flour": {"ru": "Мука 1 сорт", "short_ru": "Мука", "uz": "1-nav un", "short_uz": "Un"},
 }
-MONTHS = ["января", "февраля", "марта", "апреля", "мая", "июня",
-          "июля", "августа", "сентября", "октября", "ноября", "декабря"]
-DISCLAIMER = ("Индекс не доказывает нарушение: он показывает, какую часть цены "
-              "не объясняют мировые цены, курс, доставка и сезон.")
+MONTHS_RU = ["января", "февраля", "марта", "апреля", "мая", "июня",
+             "июля", "августа", "сентября", "октября", "ноября", "декабря"]
+MONTHS_UZ = ["yanvar", "fevral", "mart", "aprel", "may", "iyun",
+             "iyul", "avgust", "sentyabr", "oktyabr", "noyabr", "dekabr"]
+
+# Тексты — из frontend/src/lib/i18n.tsx, чтобы канал говорил теми же словами, что сайт
+TEXT = {
+    "uz": {
+        "status": {"green": "Narx adolatli", "yellow": "Kuzatilmoqda", "red": "Narx oşirilgan"},
+        "verdict": {"green": "{p} adolatli narxda", "yellow": "{p} me’yordan biroz qimmat", "red": "{p} me’yordan qimmat"},
+        "week": "Hafta boşi: {d}",
+        "now": "Hozir {price} mln söm tonnasi · me’yor {high} mln gaça",
+        "week_change": "bir haftada",
+        "since": "{d} savdosiga nisbatan",
+        "of100": "Narxning har 100 sömidan {n} sömi — nima uçunligi noma’lum.",
+        "of100zero": "Narx töliq bozor bilan izohlanadi.",
+        "split": "Narx nimadan iborat",
+        "ok": "bozor bilan izohlanadi",
+        "extra": "nima uçunligi noma’lum",
+        "disclaimer": "Indeks qoidabuzarlikni isbotlamaydi: u narxning qaysi qismini taşqi sabablar izohlamasligini körsatadi.",
+        "more": "Batafsil",
+    },
+    "ru": {
+        "status": {"green": "Цена честная", "yellow": "Присматриваемся", "red": "Цена завышена"},
+        "verdict": {"green": "{p} по честной цене", "yellow": "{p} чуть дороже нормы", "red": "{p} дороже нормы"},
+        "week": "Неделя с {d}",
+        "now": "Сейчас {price} млн сум за тонну · норма до {high} млн",
+        "week_change": "за неделю",
+        "since": "к торгам {d}",
+        "of100": "Из каждых 100 сумов цены {n} — непонятно за что.",
+        "of100zero": "Цена полностью объясняется рынком.",
+        "split": "Из чего состоит цена",
+        "ok": "объясняется рынком",
+        "extra": "непонятно за что",
+        "disclaimer": "Индекс не доказывает нарушение: он показывает, какую часть цены не объясняют внешние причины.",
+        "more": "Подробнее",
+    },
+}
 
 
-def status(art_index: float) -> tuple[str, str]:
+def status(art_index: float) -> str:
     """Пороги как на сайте (statusOf в products.ts): 5% — присматриваемся, 10% — завышена."""
     if art_index >= 0.10:
-        return "🔴", "цена завышена"
+        return "red"
     if art_index >= 0.05:
-        return "🟡", "присматриваемся"
-    return "🟢", "цена честная"
+        return "yellow"
+    return "green"
 
 
 def fmt_mln(value: float) -> str:
     return f"{value / 1e6:.1f}".replace(".", ",")
 
 
-def fmt_date(week: pd.Timestamp, with_year: bool = True) -> str:
-    text = f"{week.day} {MONTHS[week.month - 1]}"
+def fmt_date(week: pd.Timestamp, lang: str, with_year: bool = True) -> str:
+    if lang == "uz":
+        text = f"{week.day}-{MONTHS_UZ[week.month - 1]}"
+        return f"{week.year}-yil {text}" if with_year else text
+    text = f"{week.day} {MONTHS_RU[week.month - 1]}"
     return f"{text} {week.year}" if with_year else text
 
 
@@ -69,104 +110,125 @@ def save_state(state: dict[str, str], path: Path = STATE_PATH) -> None:
     path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def product_line(product: str, rows: pd.DataFrame) -> str:
-    """Две-три строки о товаре: цена и изменение, норма, тревога."""
-    last = rows.iloc[-1]
-    name = PRODUCTS[product][0]
-    emoji, label = status(last["art_index"])
-    line = f"{emoji} <b>{name}</b> — {fmt_mln(last['price'])} млн сум/т"
-    if len(rows) > 1:
-        prev = rows.iloc[-2]
-        change = last["price"] / prev["price"] - 1
-        gap_days = (last["week"] - prev["week"]).days
-        when = "за неделю" if gap_days == 7 else f"к торгам {fmt_date(prev['week'], with_year=False)}"
-        line += f" ({fmt_change(change)} {when})"
-    unexplained = round(last["art_index"] * 100)
-    detail = f"Норма до {fmt_mln(last['high'])} млн · {label}"
-    if unexplained >= 1:
-        detail += f": {unexplained} из 100 сумов непонятно за что"
-    line += "\n" + detail
-    alert = str(last.get("alert_public") or "").strip()
-    if alert:
-        line += f"\n⚠️ {alert[:1].upper()}{alert[1:]}"
-    return line
-
-
-def build_post(table: pd.DataFrame, posted: dict[str, str], site_url: str | None) -> dict | None:
-    """Текст поста, кнопки и новые недели. None — нового нет, публиковать нечего."""
+def fresh_products(table: pd.DataFrame, posted: dict[str, str]) -> list[tuple[str, pd.DataFrame]]:
+    """Товары с торгами на последней неделе, которую ещё не публиковали."""
     table = table.sort_values("week")
     newest = table["week"].max()
-    fresh, stale = [], []
+    out = []
     for product in PRODUCTS:
         rows = table[table["product"] == product]
-        if rows.empty:
-            continue
-        last = rows["week"].iloc[-1]
-        if last < newest:
-            stale.append((product, rows))  # на последней неделе не торговался
-        elif last.strftime("%Y-%m-%d") > posted.get(product, ""):
-            fresh.append((product, rows))
-    if not fresh:
-        return None
+        if rows.empty or rows["week"].iloc[-1] < newest:
+            continue  # на последней неделе не торговался
+        if rows["week"].iloc[-1].strftime("%Y-%m-%d") > posted.get(product, ""):
+            out.append((product, rows))
+    return out
 
-    parts = [f"<b>Цены на бирже · неделя с {fmt_date(newest)}</b>"]
-    parts += [product_line(product, rows) for product, rows in fresh]
-    if stale:
-        quiet = ", ".join(f"{PRODUCTS[p][1].lower()} (с {fmt_date(rows['week'].iloc[-1])})" for p, rows in stale)
-        parts.append(f"Нет новых торгов: {quiet}")
-    parts.append(f"<i>{DISCLAIMER}</i>")
 
-    buttons = []
+def _change(rows: pd.DataFrame, lang: str) -> str:
+    if len(rows) < 2:
+        return ""
+    last, prev = rows.iloc[-1], rows.iloc[-2]
+    t = TEXT[lang]
+    when = t["week_change"] if (last["week"] - prev["week"]).days == 7 \
+        else t["since"].format(d=fmt_date(prev["week"], lang, with_year=False))
+    return f" ({fmt_change(last['price'] / prev['price'] - 1)} {when})"
+
+
+def card_content(product: str, rows: pd.DataFrame) -> dict:
+    """Тексты и числа для картинки."""
+    last = rows.iloc[-1]
+    st = status(last["art_index"])
+    extra = round(last["art_index"] * 100)
+    content = {"status": st, "ok": 100 - extra, "extra": extra}
+    for lang in ("uz", "ru"):
+        t, names = TEXT[lang], PRODUCTS[product]
+        content[f"meta_{lang}"] = f"{names[lang]} · {t['week'].format(d=fmt_date(last['week'], lang))}"
+        content[f"title_{lang}"] = t["verdict"][st].format(p=names[f"short_{lang}"])
+        content[f"now_{lang}"] = t["now"].format(price=fmt_mln(last["price"]), high=fmt_mln(last["high"]))
+        content[f"ok_{lang}"] = t["ok"]
+        content[f"extra_{lang}"] = t["extra"]
+    content["chip"] = f"{TEXT['uz']['status'][st]} · {TEXT['ru']['status'][st]}"
+    content["split_title"] = f"{TEXT['uz']['split']} · {TEXT['ru']['split']}"
+    return content
+
+
+def caption(product: str, rows: pd.DataFrame) -> str:
+    """Подпись к картинке: узбекский блок, затем русский. Telegram ограничивает подпись 1024 символами."""
+    last = rows.iloc[-1]
+    st = status(last["art_index"])
+    extra = round(last["art_index"] * 100)
+    blocks = []
+    for lang in ("uz", "ru"):
+        t, names = TEXT[lang], PRODUCTS[product]
+        lines = [
+            f"<b>{t['verdict'][st].format(p=names[f'short_{lang}'])}</b>",
+            t["now"].format(price=fmt_mln(last["price"]), high=fmt_mln(last["high"])) + _change(rows, lang),
+            t["of100"].format(n=extra) if extra >= 1 else t["of100zero"],
+        ]
+        alert = str(last.get("alert_public") or "").strip()
+        if alert and lang == "ru":  # причины тревоги конвейер пишет по-русски
+            lines.append(f"⚠️ {alert[:1].upper()}{alert[1:]}")
+        lines.append(f"<i>{t['disclaimer']}</i>")
+        blocks.append("\n".join(lines))
+    return "\n\n".join(blocks)
+
+
+def build_posts(table: pd.DataFrame, posted: dict[str, str], site_url: str | None) -> list[dict]:
+    """По посту на каждый товар с новой неделей: картинка, подпись, кнопка."""
     base = (site_url or "").rstrip("/")
-    if base.startswith("https://"):  # Telegram не принимает в кнопках http://localhost и адреса без https
-        row = [{"text": f"{PRODUCTS[p][1]} →", "url": f"{base}/product/{p}"} for p, _ in fresh]
-        buttons = [row[i:i + 3] for i in range(0, len(row), 3)]
-        buttons.append([{"text": "Все товары на сайте", "url": base}])
+    posts = []
+    for product, rows in fresh_products(table, posted):
+        buttons = []
+        if base.startswith("https://"):  # Telegram не принимает в кнопках http://localhost и адреса без https
+            label = f"{TEXT['uz']['more']} · {TEXT['ru']['more']} →"
+            buttons = [[{"text": label, "url": f"{base}/product/{product}"}]]
+        posts.append({
+            "product": product,
+            "week": rows["week"].iloc[-1].strftime("%Y-%m-%d"),
+            "caption": caption(product, rows),
+            "card": card_content(product, rows),
+            "buttons": buttons,
+        })
+    return posts
 
-    return {
-        "text": "\n\n".join(parts),
-        "buttons": buttons,
-        "weeks": {p: rows["week"].iloc[-1].strftime("%Y-%m-%d") for p, rows in fresh},
-    }
 
-
-def send(text: str, buttons: list, token: str, chat_id: str) -> None:
-    payload = {
-        "chat_id": chat_id,
-        "text": text,
-        "parse_mode": "HTML",
-        "link_preview_options": {"is_disabled": True},
-    }
+def send_photo(png: bytes, text: str, buttons: list, token: str, chat_id: str) -> None:
+    data = {"chat_id": chat_id, "caption": text, "parse_mode": "HTML"}
     if buttons:
-        payload["reply_markup"] = {"inline_keyboard": buttons}
-    response = requests.post(f"https://api.telegram.org/bot{token}/sendMessage", json=payload, timeout=30)
-    data = response.json()
-    if not data.get("ok"):
+        data["reply_markup"] = json.dumps({"inline_keyboard": buttons}, ensure_ascii=False)
+    response = requests.post(f"https://api.telegram.org/bot{token}/sendPhoto", data=data,
+                             files={"photo": ("card.png", png, "image/png")}, timeout=60)
+    result = response.json()
+    if not result.get("ok"):
         # Токен в ошибку не попадает: печатаем только ответ Telegram
-        raise RuntimeError(f"Telegram не принял пост: {data.get('description', response.status_code)}")
+        raise RuntimeError(f"Telegram не принял пост: {result.get('description', response.status_code)}")
 
 
 def run(token: str | None, chat_id: str | None, site_url: str | None,
-        dry_run: bool = False, force: bool = False) -> bool:
-    """Публикует пост, если есть новые недели. Возвращает True, если пост вышел (или напечатан в dry-run)."""
+        dry_run: bool = False, force: bool = False) -> int:
+    """Публикует посты по товарам с новыми неделями. Возвращает число постов (в dry-run — подготовленных)."""
     table = load_table("index_table")
-    posted = {} if force else load_state()
-    post = build_post(table, posted, site_url)
-    if post is None:
-        print("[channel] новых недель нет — пост не нужен")
-        return False
-
+    posts = build_posts(table, {} if force else load_state(), site_url)
+    if not posts:
+        print("[channel] новых недель нет — постов не будет")
+        return 0
     if not site_url or not site_url.startswith("https://"):
-        print("[channel] SITE_URL не задан или не https — пост выйдет без кнопок «Подробнее»")
-    if dry_run or not (token and chat_id):
-        if not dry_run:
-            print("[channel] нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHANNEL_ID — печатаю пост вместо отправки")
-        print(post["text"])
-        for row in post["buttons"]:
-            print("  ".join(f"[{b['text']}]({b['url']})" for b in row))
-        return True
+        print("[channel] SITE_URL не задан или не https — посты выйдут без кнопки «Подробнее»")
 
-    send(post["text"], post["buttons"], token, chat_id)
-    save_state({**load_state(), **post["weeks"]})
-    print(f"[channel] опубликовано: {', '.join(post['weeks'])}")
-    return True
+    send = not dry_run and token and chat_id
+    if not dry_run and not send:
+        print("[channel] нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHANNEL_ID — сохраняю посты для просмотра вместо отправки")
+    for post in posts:
+        png = draw_card(post["card"])
+        if send:
+            send_photo(png, post["caption"], post["buttons"], token, chat_id)
+            save_state({**load_state(), post["product"]: post["week"]})  # после каждого поста: сбой не задвоит уже отправленные
+            print(f"[channel] опубликовано: {post['product']} {post['week']}")
+        else:
+            PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
+            path = PREVIEW_DIR / f"{post['product']}_{post['week']}.png"
+            path.write_bytes(png)
+            print(f"\n--- {post['product']} ({path}) ---\n{post['caption']}")
+            for row in post["buttons"]:
+                print("  ".join(f"[{b['text']}]({b['url']})" for b in row))
+    return len(posts)
