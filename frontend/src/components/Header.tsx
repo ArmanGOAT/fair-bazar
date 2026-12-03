@@ -79,11 +79,12 @@ export function Header() {
                 key={l}
                 onClick={() => setLang(l)}
                 aria-pressed={lang === l}
-                className={`w-[4.75rem] sm:w-[6.5rem] py-1 rounded font-semibold text-center transition-colors ${
+                className={`w-10 sm:w-[6.5rem] py-1 rounded font-semibold text-center transition-colors ${
                   lang === l ? "bg-navy text-white" : "text-muted hover:text-ink"
                 }`}
               >
-                {l === "uz" ? "Özbekça" : "Русский"}
+                <span className="sm:hidden">{l === "uz" ? "UZ" : "RU"}</span>
+                <span className="hidden sm:inline">{l === "uz" ? "Özbekça" : "Русский"}</span>
               </button>
             ))}
           </div>

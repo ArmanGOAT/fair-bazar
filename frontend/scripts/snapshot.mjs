@@ -7,7 +7,6 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 
 const API = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
-const PRODUCTS = ["propane", "ai92", "wheat", "sugar", "flour"];
 const WEEKS = 104; // два года истории для графика
 
 async function get(path) {
@@ -16,12 +15,15 @@ async function get(path) {
   return res.json();
 }
 
+const PRODUCTS = Object.keys(await get("/products")); // все товары, которые знает API
+
 const snapshot = { generated_at: new Date().toLocaleDateString("sv-SE") /* местная дата YYYY-MM-DD */, index: {}, cards: {}, sellers: {} };
 
 for (const product of PRODUCTS) {
   const rows = await get(`/index/${product}?weeks=${WEEKS}`);
-  const week = rows.at(-1).week;
   snapshot.index[product] = rows;
+  if (!rows.length) { console.log(`${product}: нет данных`); continue; }
+  const week = rows.at(-1).week;
   snapshot.cards[product] = await get(`/cards/${product}/${week}`).catch(() => null);
   snapshot.sellers[product] = await get(`/sellers/${product}`).catch(() => ({ shares: [], flags: [] }));
   console.log(`${product}: ${rows.length} недель, последняя ${week}`);

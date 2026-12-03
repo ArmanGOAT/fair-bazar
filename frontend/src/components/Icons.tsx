@@ -52,6 +52,81 @@ export function ProductIcon({ name, ...props }: { name: string } & SVGProps<SVGS
         <path d="M9.5 7h5M10 14h4" />
       </svg>
     );
+  if (name === "fertilizer")
+    // росток над гранулами удобрения
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M12 14V7M12 10c0-3 2.5-5 5.5-5 0 3-2.5 5-5.5 5zM12 12c0-2.5-2-4-4.5-4 0 2.5 2 4 4.5 4z" />
+        <circle cx="6" cy="18.5" r="1.6" /><circle cx="12" cy="18.5" r="1.6" /><circle cx="18" cy="18.5" r="1.6" />
+      </svg>
+    );
+  if (name === "metal")
+    // слитки металла
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M3 19l2-5h6l2 5zM11 19l2-5h6l2 5zM7 14l2-5h6l2 5z" />
+      </svg>
+    );
+  if (name === "cotton")
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <circle cx="12" cy="8" r="3" /><circle cx="8" cy="11.5" r="3" /><circle cx="16" cy="11.5" r="3" />
+        <path d="M12 14.5V21M9 21h6" />
+      </svg>
+    );
+  if (name === "rice")
+    // миска риса
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M3 12h18a9 9 0 0 1-18 0zM9 21h6" />
+        <path d="M6.5 12c.5-2.5 2.5-4 5.5-4s5 1.5 5.5 4M10 9.5l.5-1M13.5 9.5l.3-1.2" />
+      </svg>
+    );
+  if (name === "oil")
+    // бутылка масла
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M10 2h4v3h-4zM10 5c0 2-3 3-3 6v8a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-8c0-3-3-4-3-6" />
+        <path d="M12 12.5s-1.5 1.7-1.5 2.8a1.5 1.5 0 0 0 3 0c0-1.1-1.5-2.8-1.5-2.8z" />
+      </svg>
+    );
+  if (name === "meat")
+    // кусок мяса с косточкой
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M15.5 4.5c3 1.5 4.5 5 3 8s-5.5 5-9 4.5L7 19.5a1.8 1.8 0 1 1-2.5-2.5l2.5-2.5c-.5-3.5 1.5-7.5 4.5-9s4-1 4-1z" />
+        <circle cx="13.5" cy="10" r="2" />
+      </svg>
+    );
+  if (name === "milk")
+    // пакет молока
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M8 2h8v3l2 3v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V8l2-3zM6 8h12M8 5h8" />
+        <path d="M9.5 13h5v4h-5z" />
+      </svg>
+    );
+  if (name === "potato")
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M6 7.5c2.5-3.5 8-4.5 11.5-2s3.5 8 .5 11.5-9 4.5-12 1.5S3.5 11 6 7.5z" />
+        <path d="M9 9h.01M14 8h.01M15.5 13h.01M10.5 14.5h.01" strokeWidth="2.2" />
+      </svg>
+    );
+  if (name === "egg")
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M12 3c-3.5 0-6.5 5.5-6.5 10a6.5 6.5 0 0 0 13 0C18.5 8.5 15.5 3 12 3z" />
+      </svg>
+    );
+  if (name === "barrel")
+    // бочка нефти
+    return (
+      <svg viewBox="0 0 24 24" {...base} {...props}>
+        <path d="M6 3h12M6 21h12M7 3c-1.3 3-1.3 15 0 18M17 3c1.3 3 1.3 15 0 18M6.3 8h11.4M6.3 16h11.4" />
+        <path d="M12 10.5s-1.5 1.6-1.5 2.6a1.5 1.5 0 0 0 3 0c0-1-1.5-2.6-1.5-2.6z" />
+      </svg>
+    );
   if (name === "fuel")
     return (
       <svg viewBox="0 0 24 24" {...base} {...props}>

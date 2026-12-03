@@ -9,20 +9,18 @@ import { PriceBreakdown } from "@/components/PriceBreakdown";
 import { PriceSources } from "@/components/PriceSources";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
 import { Actions } from "@/components/Actions";
-import { STATUS_STYLE, StatusBadge } from "@/components/Status";
+import { STALE_STYLE, STATUS_STYLE, StaleBadge, StatusBadge } from "@/components/Status";
 import { Check, Cross, Info, ProductIcon, Sparkle } from "@/components/Icons";
 import { SourceBadge } from "@/components/SourceBadge";
 import { AgentInvestigate } from "@/components/AgentInvestigate";
 import { AskPanel } from "@/components/AskPanel";
-import { Panel, Segmented } from "@/components/ui";
+import { aiText } from "@/lib/uzbek";
+import { Panel } from "@/components/ui";
 
-const PERIODS = ["26", "52", "104"] as const;
-type Period = (typeof PERIODS)[number];
 
 export function ProductView({ product, rows, card: initialCard, source, breakdown }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string; breakdown: Breakdown | null }) {
   const { lang, t } = useLang();
   const [card, setCard] = useState<Card | null>(initialCard); // после ИИ-разбора автоматическая карточка заменяется
-  const [period, setPeriod] = useState<Period>("52");
   const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
   const row = rows[rows.length - 1];
   const status = statusOf(row);
@@ -34,22 +32,27 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
   const shown = rows.find((r) => r.week === selectedWeek) ?? row;
   const isLatest = shown === row;
   const shownStatus = statusOf(shown);
-  const vs = STATUS_STYLE[shownStatus];
   const shownIdx = rows.indexOf(shown);
   const prevRow = shownIdx > 0 ? rows[shownIdx - 1] : null;
   const trend = prevRow ? (shown.price - prevRow.price) / prevRow.price : null;
-  const verdict = { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[shownStatus](name);
   const [lo, hi] = familyOverpay(row, product);
-  // Торгов не было больше 5 недель (мука — с 08.2025): честно предупреждаем, что цифры старые
+  // Торгов не было больше 5 недель (мука — с 08.2025): серый статус «Нет торгов», оценку цены не даём
   const stale = Date.now() - Date.parse(row.week) > 35 * 864e5;
+  const staleNow = stale && isLatest;
+  // Цена чуть выше верха нормы, но необъяснённая часть меньше 5%: не «честная цена», а «в пределах допуска»
+  const aboveNorm = shownStatus === "green" && shown.price > shown.high;
+  const vs = staleNow ? STALE_STYLE : STATUS_STYLE[shownStatus];
+  const verdict = staleNow ? t.verdictStale(name)
+    : aboveNorm ? t.verdictTolerance(name)
+    : { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[shownStatus](name);
   // Карточка без ИИ-агента: API собирает её из данных (src/api/main.py, _auto_card). Узбекского текста API
   // пока не отдаёт — для таких карточек собираем его здесь из тех же чисел.
   const autoCard = !!card && card.explanation_ru.includes("автоматический расчёт");
   const extraPct = Math.round(row.art_index * 100);
   const explanation = !card ? "" : lang === "ru" || !autoCard ? (lang === "ru" ? card.explanation_ru : card.explanation_uz)
     : extraPct > 0
-      ? `Narx tonnasi ${fmtMln(row.price, t, 2)} so‘m, me’yor — ${fmtMln(row.high, t, 2)} gacha. Narxning har 100 so‘midan ${extraPct} so‘mi jahon narxi, kurs va mavsum bilan izohlanmaydi. Bu avtomatik hisob; yangiliklarni sun’iy intellekt agenti tekshiradi.`
-      : `Narx tonnasi ${fmtMln(row.price, t, 2)} so‘m — me’yor doirasida (${fmtMln(row.high, t, 2)} gacha). Bu avtomatik hisob; yangiliklarni sun’iy intellekt agenti tekshiradi.`;
+      ? `Narx tonnasi ${fmtMln(row.price, t, 2)} söm, me’yor — ${fmtMln(row.high, t, 2)} gaça. Narxning har 100 sömidan ${extraPct} sömi jahon narxi, kurs va mavsum bilan izohlanmaydi. Bu avtomatik hisob; yangiliklarni sun’iy intellekt agenti tekşiradi.`
+      : `Narx tonnasi ${fmtMln(row.price, t, 2)} söm — me’yor doirasida (${fmtMln(row.high, t, 2)} gaça). Bu avtomatik hisob; yangiliklarni sun’iy intellekt agenti tekşiradi.`;
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
@@ -71,12 +74,15 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
           <SourceBadge source={source} />
         </div>
         <div className="mt-4">
-          <StatusBadge status={shownStatus} />
+          {staleNow ? <StaleBadge /> : <StatusBadge status={shownStatus} />}
           <h1 className={`mt-2 text-3xl sm:text-4xl font-bold tracking-tight ${vs.text}`}>{verdict}</h1>
           <p className="mt-2 text-lg text-ink num">
-            {isLatest ? t.nowPrice : t.price} <b>{fmtMln(shown.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(shown.high, t)}</b>
+            {isLatest && !staleNow ? t.nowPrice : t.price} <b>{fmtMln(shown.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(shown.high, t)}</b>
           </p>
-          {trend !== null && (
+          {aboveNorm && !staleNow && (
+            <p className="mt-1 text-sm text-muted num">{t.aboveNormBy((shown.art_index * 100).toFixed(1).replace(".", ","))}</p>
+          )}
+          {trend !== null && !staleNow && (
             <p className="mt-1 text-sm text-muted num">
               {t.trendVsPrev}:{" "}
               <b className={trend > 0 ? "text-bad" : trend < 0 ? "text-ok" : "text-ink"}>
@@ -95,28 +101,22 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
             </button>
           )}
         </div>
-        {stale && isLatest && (
-          <p className="mt-4 flex max-w-2xl gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
-            <Info className="h-4 w-4 shrink-0 translate-y-0.5" /> {t.noTradesNote}
+        {staleNow ? (
+          <p className="mt-4 flex max-w-2xl gap-2 rounded-lg bg-page border border-line px-3 py-2 text-sm text-muted">
+            <Info className="h-4 w-4 shrink-0 translate-y-0.5" /> {t.staleLead(fmtDate(row.week, lang))}
           </p>
+        ) : (
+          <div className="mt-6 max-w-2xl">
+            <div className="text-sm font-medium text-muted mb-2">{t.priceSplit}</div>
+            <PriceSplitBar index={shown.art_index} />
+          </div>
         )}
-        <div className="mt-6 max-w-2xl">
-          <div className="text-sm font-medium text-muted mb-2">{t.priceSplit}</div>
-          <PriceSplitBar index={shown.art_index} />
-        </div>
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6 min-w-0">
-          <Panel
-            title={t.chartTitle}
-            action={rows.length > 26 && (
-              <Segmented label={t.periodLabel} value={period} onChange={setPeriod}
-                options={PERIODS.filter((w, i) => i === 0 || rows.length > Number(PERIODS[i - 1]))
-                  .map((w) => ({ value: w, label: t.periods[w] }))} />
-            )}
-          >
-            <PriceChart rows={rows.slice(-Number(period))} selected={selectedWeek} onSelect={setSelectedWeek} />
+          <Panel title={t.chartTitle}>
+            <PriceChart key={product} rows={rows} selected={selectedWeek} onSelect={setSelectedWeek} />
           </Panel>
 
           {breakdown && (
@@ -140,16 +140,16 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
                 </span>
                 <h2 className="text-lg font-semibold">{t.why}</h2>
               </div>
-              <p className="mt-4 text-[17px] leading-relaxed">{explanation}</p>
+              <p className="mt-4 text-[17px] leading-relaxed">{aiText(explanation, lang)}</p>
 
-              <h3 className="mt-6 text-sm font-semibold text-muted uppercase tracking-wide">{t.checked}</h3>
-              <ul className="mt-3 divide-y divide-line border-y border-line">
+              {card.causes.length > 0 && <h3 className="mt-6 text-sm font-semibold text-muted uppercase tracking-wide">{t.checked}</h3>}
+              <ul className={card.causes.length ? "mt-3 divide-y divide-line border-y border-line" : "hidden"}>
                 {card.causes.map((c) => (
                   <li key={c.cause_ru} className="flex items-center gap-3 py-2.5 text-[15px]">
                     <span className={`w-6 h-6 rounded-full grid place-items-center shrink-0 ${c.explains ? "bg-ok-soft text-ok" : "bg-page text-muted"}`}>
                       {c.explains ? <Check className="w-3.5 h-3.5" /> : <Cross className="w-3.5 h-3.5" />}
                     </span>
-                    <span className="flex-1">{lang === "ru" ? c.cause_ru : c.cause_uz}</span>
+                    <span className="flex-1">{aiText(lang === "ru" ? c.cause_ru : c.cause_uz, lang)}</span>
                     <span className="num font-medium text-ink">{c.change}</span>
                     <span className={`hidden sm:inline text-xs w-24 text-right ${c.explains ? "text-ok" : "text-muted"}`}>
                       {c.explains ? t.explains : t.notExplains}
@@ -185,11 +185,13 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
           )}
         </div>
 
-        <aside className="space-y-6">
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
           {/* Что мне делать */}
           <Panel>
             <div className="text-sm text-muted">{t.family}</div>
-            {status !== "green" && hi > 0 ? (
+            {stale ? (
+              <div className="mt-1 text-xl font-bold text-muted">{t.noTrades}</div>
+            ) : status !== "green" && hi > 0 ? (
               <>
                 <div className={`mt-1 text-3xl font-bold num ${s.text}`}>
                   {fmtSum(lo, lang)}–{fmtSum(hi, lang)} <span className="text-lg font-semibold">{t.sum}</span>
@@ -227,7 +229,7 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
                 })}
               </tbody>
             </table>
-            <div className="mt-2 text-xs text-muted">{t.mln} {t.sum}/т</div>
+            <div className="mt-2 text-xs text-muted">{t.mln} {t.sum}/{t.tonUnit}</div>
           </Panel>
 
           {!demo && (

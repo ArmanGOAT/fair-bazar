@@ -10,11 +10,11 @@ import { Button } from "./ui";
 function complaintText(lang: "ru" | "uz", product: ProductId, row: IndexRow, t: ReturnType<typeof useLang>["t"]) {
   const extra = Math.round(row.art_index * 100);
   if (lang === "uz")
-    return `Raqobatni rivojlantirish va iste’molchilar huquqlarini himoya qilish qo‘mitasiga
+    return `Raqobatni rivojlantiriş va iste’molçilar huquqlarini himoya qiliş qömitasiga
 
-Men, fuqaro __________, ${fmtShortDate(row.week)} haftasida tovar birjasida «${PRODUCTS[product].uz}» narxi ${fmtMln(row.price, t)} so‘m/t ni tashkil etganini ma’lum qilaman. Fair Bazar hisob-kitobiga ko‘ra, jahon narxlari, kurs, yetkazib berish va mavsum bilan izohlanadigan narx ${fmtMln(row.high, t)} so‘m/t dan oshmaydi. Narxning taxminan ${extra}% i izohlanmagan.
+Men, fuqaro __________, ${fmtShortDate(row.week)} haftasida tovar birjasida «${PRODUCTS[product].uz}» narxi ${fmtMln(row.price, t)} söm/t ni taşkil etganini ma’lum qilaman. Fair Bazar hisob-kitobiga köra, jahon narxlari, kurs, yetkazib beriş va mavsum bilan izohlanadigan narx ${fmtMln(row.high, t)} söm/t dan oşmaydi. Narxning taxminan ${extra}% i izohlanmagan.
 
-Ushbu narx o‘sishining asosliligini tekshirishingizni so‘rayman.
+Uşbu narx ösişining asosliligini tekşirişingizni sörayman.
 
 Sana: ____________  Imzo: ____________`;
   return `В Комитет по развитию конкуренции и защите прав потребителей

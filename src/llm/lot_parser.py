@@ -8,7 +8,7 @@ from src.llm.client import chat_json
 
 class LotInfo(BaseModel):
     seller: str
-    product: Literal["propane", "ai92", "flour", "wheat", "sugar", "other"]
+    product: Literal["propane", "ai92", "flour", "wheat", "sugar", "urea", "nitrate", "ammophos", "potash", "copper", "barley", "amsulfate", "superphosphate", "fueloil", "kerosene", "crude", "other"]
     grade: str
     warehouse: str
 

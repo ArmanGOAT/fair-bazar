@@ -1,0 +1,102 @@
+{
+  "product": "propane",
+  "week": "2026-09-21",
+  "spike_date": "2026-09-21",
+  "verdict": "объяснено",
+  "causes": [
+    {
+      "kind": "запрет_экспорта",
+      "url": "https://www.spot.uz/ru/tag/бензин/",
+      "date": "2026-07-01",
+      "quote": "Кыргызстан бессрочно запретил экспорт нефти, бензина и дизельного топлива",
+      "explains_rise": true
+    },
+    {
+      "kind": "потолок_цены",
+      "url": "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+      "date": "2026-01-12",
+      "quote": "Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены заявок импортёров и производителей.",
+      "explains_rise": true
+    }
+  ],
+  "dropped_causes": 0,
+  "news_review": [
+    {
+      "number": 1,
+      "about": "Пропан",
+      "category": "сообщение_о_росте_цены"
+    },
+    {
+      "number": 2,
+      "about": "Пропан",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 3,
+      "about": "Пропан",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 4,
+      "about": "Бензин",
+      "category": "честная_причина"
+    },
+    {
+      "number": 5,
+      "about": "Пропан",
+      "category": "честная_причина"
+    },
+    {
+      "number": 6,
+      "about": "Мука",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 7,
+      "about": "Разные товары",
+      "category": "нарушение_или_проверка"
+    }
+  ],
+  "behavior_signs": [
+    "Отсутствие заявок продавцов за эти дни",
+    "Отсутствие сводки биржи за эту неделю"
+  ],
+  "missing_data": [
+    "Заявки продавцов",
+    "Сводка биржи за неделю"
+  ],
+  "explanation": "Цена пропана на бирже UZEX на неделе 2026-09-21 достигла 11.6 млн сум/т, превысив установленный нормативный коридор в 10.27 млн сум/т.  Необъяснённая часть цены составила 11.4%, что значительно выше, чем на предыдущей неделе (0.0%). Рост цены частично связан с увеличением мировой цены с доставкой (+22.5%), однако этот фактор не объясняет всю динамику.  Подтвержденными причинами роста являются запрет Кыргызстана на экспорт нефтепродуктов (с 2026-07-01) и введение потолка цен на сжиженный газ (с 2026-01-12).  Таким образом, рост цены объяснен.",
+  "explanation_uz": "Propanning UZEX birjasidagi narx 2026-09-21 haftasida 11.6 mln so'm/tonnaga yetdi, bu esa o'rnatilgan meyoriy koridorning 10.27 mln so'm/tonnalik chegarasini oshirdi. Narxning tushuntirib bo'lmaydigan qismi 11.4% ni tashkil etdi, bu o'tgan haftadagi (0.0%) ko'rsatkichdan ancha yuqori. Narxning o'sishi qisman yetkazib berish bilan birga global narxning oshishiga (+22.5%) bog'liq bo'lsa-da, bu omil narx dinamikasining barcha jihatlarini tushuntirmaydi. Tasdiqlangan sabablar orasida Qirg'izistonning neft mahsulotlarini eksport qilishini taqiqlashi (2026-07-01 yildan boshlab) va siqilgan gaz narxiga chegara o'rnatilishi (2026-01-12 yildan boshlab) kabi omillar mavjud. Shunday qilib, narxning o'sishi tushuntirildi.",
+  "news_found": [
+    "https://kun.uz/en/news/2026/04/07/competition-committee-suspends-29-firms-from-commodity-exchange-over-flour-sales-violations",
+    "https://www.spot.uz/ru/2025/03/25/prices-monitoring/",
+    "https://www.spot.uz/ru/2026/01/11/propane-comment/",
+    "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+    "https://www.spot.uz/ru/2026/03/30/propane/",
+    "https://www.spot.uz/ru/2026/09/21/propane/",
+    "https://www.spot.uz/ru/tag/бензин/"
+  ],
+  "facts": {
+    "цена": {
+      "цена, млн сум/т": 11.6,
+      "норма (верх коридора), млн сум/т": 10.27,
+      "необъяснённая часть цены (индекс)": "11.4%",
+      "индекс неделей раньше": "0.0%",
+      "метод нормы": "baseline"
+    },
+    "причины в данных": {
+      "мировая цена с доставкой за 4 недели": "+22.5%",
+      "курс доллара за 4 недели": "-0.1%",
+      "запрет экспорта у соседей (по данным)": "нет"
+    },
+    "рынок": {
+      "ошибка": "нет сводки биржи за эту неделю"
+    },
+    "продавцы": {
+      "ошибка": "нет заявок продавцов за эти дни"
+    }
+  },
+  "model": "gemma3:12b",
+  "prompt_version": "v4-ollama",
+  "created_at": "2026-12-03T02:06:53"
+}

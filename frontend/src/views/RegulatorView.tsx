@@ -2,10 +2,11 @@
 
 import { useEffect, useState } from "react";
 import type { Card, IndexRow, ProductId, SellersResponse } from "@/lib/types";
-import { PRODUCTS, statusOf } from "@/lib/products";
+import { isStale, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
+import { aiText } from "@/lib/uzbek";
 import { Lock, ProductIcon } from "@/components/Icons";
-import { STATUS_STYLE, StatusBadge } from "@/components/Status";
+import { STATUS_STYLE, StaleBadge, StatusBadge } from "@/components/Status";
 
 type Item = { product: ProductId; row: IndexRow; sellers: SellersResponse; card: Card | null };
 
@@ -79,6 +80,10 @@ export function RegulatorView({ data }: { data: Item[] }) {
   if (!item) return <p className="mx-auto max-w-6xl px-4 py-16 text-muted">{t.noData}</p>;
   const { row, sellers, card } = item;
   const status = statusOf(row);
+  const latestWeek = data.reduce((a, d) => (d.row.week > a ? d.row.week : a), "");
+  const stale = isStale(row, latestWeek);
+  // Крупный продавец без флагов: поясняем, почему доля сама по себе — не флаг
+  const biggest = sellers.shares.reduce<(typeof sellers.shares)[number] | null>((a, s) => (!a || s.share > a.share ? s : a), null);
   const flagsBySeller = new Map<string, typeof sellers.flags>();
   sellers.flags.forEach((f) => flagsBySeller.set(f.seller, [...(flagsBySeller.get(f.seller) ?? []), f]));
 
@@ -89,7 +94,7 @@ export function RegulatorView({ data }: { data: Item[] }) {
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-navy">
             <Lock className="w-3.5 h-3.5" /> {t.regTitle}
           </div>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{lang === "ru" ? "Сводка за неделю" : "Haftalik xulosa"} {fmtShortDate(row.week)}</h1>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight">{t.regSummary} {fmtShortDate(row.week)}</h1>
         </div>
         <button onClick={() => { sessionStorage.removeItem("reg"); setAuthed(false); }}
           className="text-sm text-muted hover:text-ink underline underline-offset-4">{t.logout}</button>
@@ -99,6 +104,7 @@ export function RegulatorView({ data }: { data: Item[] }) {
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5" role="tablist">
         {data.map((d) => {
           const st = statusOf(d.row);
+          const old = isStale(d.row, latestWeek);
           const on = d.product === active;
           return (
             <button key={d.product} role="tab" aria-selected={on} onClick={() => setActive(d.product)}
@@ -109,8 +115,8 @@ export function RegulatorView({ data }: { data: Item[] }) {
                 <span className="font-semibold">{lang === "ru" ? PRODUCTS[d.product].ru : PRODUCTS[d.product].uz}</span>
               </span>
               <span className="flex items-center gap-2">
-                <span className="text-sm num font-semibold">{Math.round(d.row.art_index * 100)}%</span>
-                <span className={`w-3 h-3 rounded-full ${STATUS_STYLE[st].dot}`} />
+                <span className="text-sm num font-semibold">{old ? "—" : `${Math.round(d.row.art_index * 100)}%`}</span>
+                <span className={`w-3 h-3 rounded-full ${old ? "bg-line" : STATUS_STYLE[st].dot}`} />
               </span>
             </button>
           );
@@ -121,12 +127,12 @@ export function RegulatorView({ data }: { data: Item[] }) {
         <div className="space-y-6 min-w-0">
           <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold">{lang === "ru" ? "Показатели" : "Ko‘rsatkichlar"}</h2>
-              <StatusBadge status={status} />
+              <h2 className="text-lg font-semibold">{t.regIndicators}</h2>
+              {stale ? <StaleBadge /> : <StatusBadge status={status} />}
             </div>
             <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
               <Metric label={t.price} value={fmtMln(row.price, t, 2)} />
-              <Metric label={`${t.norm} (${t.normUpTo})`} value={fmtMln(row.high, t, 2)} />
+              <Metric label={t.regNorm} value={fmtMln(row.high, t, 2)} />
               <Metric label={t.indexWord} value={`${(row.art_index * 100).toFixed(1).replace(".", ",")}%`} tone={STATUS_STYLE[status].text} />
               <Metric label={t.probExit} value={`${Math.round(row.prob_exit * 100)}%`} />
             </div>
@@ -190,7 +196,10 @@ export function RegulatorView({ data }: { data: Item[] }) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-4 text-sm text-ok">{t.noFlags}</p>
+              <>
+                <p className="mt-4 text-sm text-ok">{t.noFlags}</p>
+                {biggest && biggest.share >= 0.35 && <p className="mt-1 text-sm text-muted">{t.bigShareNote(biggest.seller)}</p>}
+              </>
             )}
             <details className="mt-4 text-sm text-muted">
               <summary className="cursor-pointer select-none">{t.flagsHelpTitle}</summary>
@@ -213,17 +222,17 @@ export function RegulatorView({ data }: { data: Item[] }) {
             <h2 className="mt-1 text-lg font-semibold">
               {lang === "ru" ? PRODUCTS[card.product].ru : PRODUCTS[card.product].uz} · {fmtShortDate(card.week)}
             </h2>
-            <div className="mt-2 inline-block rounded bg-page px-2 py-0.5 text-sm font-medium">{card.verdict}</div>
-            <p className="mt-4 leading-relaxed text-[15px]">{lang === "ru" ? card.explanation_ru : card.explanation_uz}</p>
+            <div className="mt-2 inline-block rounded bg-page px-2 py-0.5 text-sm font-medium">{t.caseVerdicts[card.verdict] ?? card.verdict}</div>
+            <p className="mt-4 leading-relaxed text-[15px]">{aiText(lang === "ru" ? card.explanation_ru : card.explanation_uz, lang)}</p>
             <ul className="mt-4 space-y-1.5 text-sm">
               {card.causes.map((c) => (
                 <li key={c.cause_ru} className="flex justify-between gap-3">
-                  <span className={c.explains ? "text-ok" : "text-muted"}>{c.explains ? "✓" : "✕"} {lang === "ru" ? c.cause_ru : c.cause_uz}</span>
+                  <span className={c.explains ? "text-ok" : "text-muted"}>{c.explains ? "✓" : "✕"} {aiText(lang === "ru" ? c.cause_ru : c.cause_uz, lang)}</span>
                   <span className="num">{c.change}</span>
                 </li>
               ))}
             </ul>
-            <h3 className="mt-5 text-sm font-semibold">{t.sources}</h3>
+            {card.sources.length > 0 && <h3 className="mt-5 text-sm font-semibold">{t.sources}</h3>}
             <ul className="mt-2 space-y-2 text-sm">
               {card.sources.map((src) => (
                 <li key={src.url + src.title} className="border-l-2 border-line pl-3">

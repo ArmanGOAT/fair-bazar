@@ -27,6 +27,17 @@ PRODUCT_KEYWORDS = {
     # Порядок важен: мука проверяется раньше пшеницы («bug'doy uni» — это мука, а не пшеница)
     "wheat": ["pshenisa", "bugdoy"],  # пшеница (ц -> s после нормализации) / bug'doy
     "sugar": ["saxar", "shakar"],  # сахар / shakar; граница слова не даёт спутать с «сахарного тростника»
+    "urea": ["karbamid"],  # Карбамид
+    "nitrate": ["selitra"],  # Аммиачная селитра
+    "ammophos": ["ammofos"],  # Аммофос
+    "potash": ["kaliy xloristiy", "xloristiy kaliy", "kaliy xlorid"],  # Калий хлористый
+    "copper": ["med katodnaya", "katod mis"],  # Медь катодная
+    "barley": ["yachmen", "arpa"],  # Ячмень
+    "amsulfate": ["sulfat ammoniya", "ammoniy sulfat"],  # Сульфат аммония
+    "superphosphate": ["superfosfat"],  # Суперфосфат
+    "fueloil": ["mazut"],  # Топочный мазут
+    "kerosene": ["kerosin"],  # Керосин технический
+    "crude": ["neft"],  # Нефть
 }
 
 

@@ -35,6 +35,17 @@ PRODUCTS = {
     "wheat": {"ru": "Пшеница 3 класса", "short_ru": "Пшеница", "uz": "3-sinf buğdoy", "short_uz": "Buğdoy"},
     "sugar": {"ru": "Сахар-песок", "short_ru": "Сахар", "uz": "Şakar", "short_uz": "Şakar"},
     "flour": {"ru": "Мука 1 сорт", "short_ru": "Мука", "uz": "1-nav un", "short_uz": "Un"},
+    "urea": {"ru": "Карбамид", "short_ru": "Карбамид", "uz": "Karbamid", "short_uz": "Karbamid"},
+    "nitrate": {"ru": "Аммиачная селитра", "short_ru": "Селитра", "uz": "Ammiakli selitra", "short_uz": "Selitra"},
+    "ammophos": {"ru": "Аммофос", "short_ru": "Аммофос", "uz": "Ammofos", "short_uz": "Ammofos"},
+    "potash": {"ru": "Калий хлористый", "short_ru": "Калий", "uz": "Kaliy xlorid", "short_uz": "Kaliy"},
+    "copper": {"ru": "Медь катодная", "short_ru": "Медь", "uz": "Katod mis", "short_uz": "Mis"},
+    "barley": {"ru": "Ячмень", "short_ru": "Ячмень", "uz": "Arpa", "short_uz": "Arpa"},
+    "amsulfate": {"ru": "Сульфат аммония", "short_ru": "Сульфат аммония", "uz": "Ammoniy sulfat", "short_uz": "Ammoniy sulfat"},
+    "superphosphate": {"ru": "Суперфосфат", "short_ru": "Суперфосфат", "uz": "Superfosfat", "short_uz": "Superfosfat"},
+    "fueloil": {"ru": "Топочный мазут", "short_ru": "Мазут", "uz": "Yoqilği mazuti", "short_uz": "Mazut"},
+    "kerosene": {"ru": "Керосин технический", "short_ru": "Керосин", "uz": "Texnik kerosin", "short_uz": "Kerosin"},
+    "crude": {"ru": "Нефть сырая", "short_ru": "Нефть", "uz": "Xom neft", "short_uz": "Neft"},
 }
 MONTHS_RU = ["января", "февраля", "марта", "апреля", "мая", "июня",
              "июля", "августа", "сентября", "октября", "ноября", "декабря"]

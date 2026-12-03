@@ -1,0 +1,51 @@
+{
+  "product": "propane",
+  "week": "2025-12-15",
+  "spike_date": "2025-12-19",
+  "verdict": "не объяснено",
+  "causes": [],
+  "dropped_causes": 0,
+  "news_review": [
+    {
+      "number": 1,
+      "about": "биржевые торги",
+      "category": "нарушение_или_проверка"
+    }
+  ],
+  "behavior_signs": [
+    "нет сводки биржи за эту неделю",
+    "нет заявок продавцов за эти дни"
+  ],
+  "missing_data": [
+    "сводка биржи за эту неделю",
+    "заявки продавцов за эти дни"
+  ],
+  "explanation": "Цена пропана на UZEX на неделе 2025-12-15 составила 7.56 млн сум/т, что ниже установленной нормы в 7.89 млн сум/т. Рост мировой цены с доставкой (+2.7%) и изменение курса доллара (+0.5%) не объясняют наблюдаемую цену, так как необъяснённая часть цены составляет 0.0%.  Отсутствуют данные о запрете экспорта у соседей.  Наблюдаются аномалии в поведении биржи: нет сводки и заявок продавцов.  В связи с этим, изменение цены не объяснено.",
+  "explanation_uz": "Propanning narxini UZEX da 2025-yil 15-dekabr haftasida 7.56 mln so'm/tonna tashkil qilgan bo'lib, bu belgilangan 7.89 mln so'm/tonna me'yoridan pastdir. Yetkazib berish bilan global narxning oshishi (+2.7%) va dollarning kursidagi o'zgarish (+0.5%) kuzatilgan narxni tushuntirmaydi, chunki tushuntirilmagan narx qismi 0.0% ni tashkil qiladi. Qo'shnilar tomonidan eksport taqiqlariga oid ma'lumotlar yo'q. Birja xulq-atidagi anomaliyalarni kuzatish mumkin: xabar va sotuvchilarning takliflari yo'q. Shu sababli, narx o'zgarishi tushuntirilmagan.",
+  "news_found": [
+    "https://www.spot.uz/ru/2025/03/25/prices-monitoring/"
+  ],
+  "facts": {
+    "цена": {
+      "цена, млн сум/т": 7.56,
+      "норма (верх коридора), млн сум/т": 7.89,
+      "необъяснённая часть цены (индекс)": "0.0%",
+      "индекс неделей раньше": "0.0%",
+      "метод нормы": "baseline"
+    },
+    "причины в данных": {
+      "мировая цена с доставкой за 4 недели": "+2.7%",
+      "курс доллара за 4 недели": "+0.5%",
+      "запрет экспорта у соседей (по данным)": "нет"
+    },
+    "рынок": {
+      "ошибка": "нет сводки биржи за эту неделю"
+    },
+    "продавцы": {
+      "ошибка": "нет заявок продавцов за эти дни"
+    }
+  },
+  "model": "gemma3:12b",
+  "prompt_version": "v4-ollama",
+  "created_at": "2026-12-03T02:05:09"
+}

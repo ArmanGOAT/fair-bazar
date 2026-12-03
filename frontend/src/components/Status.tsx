@@ -22,3 +22,16 @@ export function StatusBadge({ status, short = false }: { status: Status; short?:
     </span>
   );
 }
+
+/** Товар давно не торговался: серый вместо цвета статуса (как серая карточка в Telegram-канале). */
+export const STALE_STYLE = { text: "text-muted", bg: "bg-page", dot: "bg-muted", border: "border-line", top: "border-t-muted", left: "border-l-muted" };
+
+export function StaleBadge() {
+  const { t } = useLang();
+  return (
+    <span className="inline-flex items-center gap-1.5 rounded-full border border-line bg-page px-2.5 py-1 text-xs font-semibold text-muted">
+      <span className="w-2 h-2 rounded-full bg-muted" />
+      {t.noTrades}
+    </span>
+  );
+}

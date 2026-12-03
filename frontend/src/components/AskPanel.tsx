@@ -5,6 +5,7 @@ import type { AskResponse, ProductId } from "@/lib/types";
 import { askAi } from "@/lib/api-client";
 import { PRODUCTS } from "@/lib/products";
 import { useLang } from "@/lib/i18n";
+import { aiText } from "@/lib/uzbek";
 import { Sparkle } from "./Icons";
 import { Button } from "./ui";
 
@@ -77,7 +78,7 @@ export function AskPanel({ product, apiAvailable }: { product: ProductId; apiAva
           )}
           {state.kind === "done" && (
             <>
-              <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line">{state.result.answer}</p>
+              <p className="mt-2 text-[15px] leading-relaxed whitespace-pre-line">{aiText(state.result.answer, lang)}</p>
               <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted">
                 <Sparkle className="h-3.5 w-3.5" />
                 {state.result.mode === "llm" ? t.askModeLlm : t.askModeAuto}

@@ -24,14 +24,14 @@ export function PriceSources({ product, data }: { product: ProductId; data: Brea
         figures: `${usd(i.world_usd)} ${t.perTonShort} → ${fmtMln(step("world") ?? 0, t, 2)} ${t.perTon}`,
       });
     }
-    rows.push({ label: t.srcFx, source: pick(FX_SOURCE), url: FX_SOURCE.url, figures: `${Math.round(i.usd_uzs).toLocaleString("ru-RU").replace(/\s/g, " ")} ${t.sum} за $1` });
+    rows.push({ label: t.srcFx, source: pick(FX_SOURCE), url: FX_SOURCE.url, figures: `${Math.round(i.usd_uzs).toLocaleString("ru-RU").replace(/\s/g, " ")} ${t.sum} ${t.fxPer}` });
     rows.push({
       label: t.srcTransport, source: t.srcTransportText, estimate: true,
       figures: `${usd(i.transport_usd)} ${t.perTonShort} → ${fmtMln(step("transport") ?? 0, t, 2)} ${t.perTon}`,
     });
     rows.push({
       label: t.srcTax, source: t.srcTaxText, estimate: true,
-      figures: `НДС ${pct(i.vat)}, пошлина ${pct(i.duty)} → ${fmtMln(step("taxes") ?? 0, t, 2)} ${t.perTon}`,
+      figures: `${t.taxFigures(pct(i.vat), pct(i.duty))} → ${fmtMln(step("taxes") ?? 0, t, 2)} ${t.perTon}`,
     });
   } else {
     rows.push({ label: t.srcExchange, source: pick(EXCHANGE_SOURCE), url: EXCHANGE_SOURCE.url, figures: null });

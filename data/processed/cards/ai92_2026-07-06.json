@@ -1,0 +1,93 @@
+{
+  "product": "ai92",
+  "week": "2026-07-06",
+  "spike_date": "2026-07-08",
+  "verdict": "объяснено",
+  "causes": [
+    {
+      "kind": "запрет_экспорта",
+      "url": "https://www.spot.uz/ru/tag/бензин/",
+      "date": "2026-07-01",
+      "quote": "Кыргызстан бессрочно запретил экспорт нефти, бензина и дизельного топлива",
+      "explains_rise": true
+    },
+    {
+      "kind": "потолок_цены",
+      "url": "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+      "date": "2026-01-12",
+      "quote": "Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены заявок импортёров и производителей.",
+      "explains_rise": false
+    }
+  ],
+  "dropped_causes": 0,
+  "news_review": [
+    {
+      "number": 1,
+      "about": "АИ-92",
+      "category": "честная_причина"
+    },
+    {
+      "number": 2,
+      "about": "мука",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 3,
+      "about": "сжиженный газ",
+      "category": "честная_причина"
+    },
+    {
+      "number": 4,
+      "about": "сжиженный газ",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 5,
+      "about": "сжиженный газ",
+      "category": "сообщение_о_росте_цены"
+    }
+  ],
+  "behavior_signs": [
+    "Запрет экспорта у соседей (по данным): да",
+    "Мировая цена с доставкой за 4 недели: -2.8%",
+    "Курс доллара за 4 недели: -0.6%",
+    "Нет сводки биржи за эту неделю",
+    "Нет заявок продавцов за эти дни"
+  ],
+  "missing_data": [
+    "Сводка биржи за неделю 2026-07-06",
+    "Заявки продавцов за дни, близкие к скачку цены 2026-07-08"
+  ],
+  "explanation": "Цена на АИ-92 на UZEX на неделе 2026-07-06 достигла 13.87 млн сум/т, что ниже установленного верхнего коридора в 20.07 млн сум/т.  Несмотря на снижение мировой цены с доставкой на 2.8% и ослабление курса доллара на 0.6% за последние четыре недели, рост цены был обусловлен запретом Кыргызстана на экспорт нефти, бензина и дизельного топлива, подтвержденным новостью от 2026-07-01.  Необъяснённая часть цены составляет 0%, что указывает на соответствие рыночным факторам.  Введенный потолок цен на сжиженный газ (новость от 2026-01-12) не объясняет текущую динамику.  Вердикт: объяснено.",
+  "explanation_uz": "AИ-92 ning UZEX dagi 2026-yil 6-iyul ochiq o‘tkazish haftasidagi narxi 13.87 mln so‘m/tonnaga yetdi, bu 20.07 mln so‘m/tonna bo‘lgan yuqori chegaradan pastroqdir. So‘nggi to‘rt hafta davomida yetkazib berish bilan global narxlar 2.8% pasaygan va dollarning kursi 0.6% zaiflashiga qaramay, narxning oshishi Qirg‘izistonning neft, benzin va dizel yoqilg‘isi eksportiga taqiq qo‘ygani bilan bog‘liq, bu 2026-yil 1-iyuldagi xabar tasdiqlagan. Narxning izohlanmagan qismi 0% ni tashkil qiladi, bu bozordagi omillarga moslikni ko‘rsatadi. Suviy gaz narxiga cheklov (2026-yil 12-yanvardagi xabar) hozirgi tendentsiyani tushuntirmaydi. Xulosa: tushuntirildi.",
+  "news_found": [
+    "https://kun.uz/en/news/2026/04/07/competition-committee-suspends-29-firms-from-commodity-exchange-over-flour-sales-violations",
+    "https://www.spot.uz/ru/2026/01/11/propane-comment/",
+    "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+    "https://www.spot.uz/ru/2026/03/30/propane/",
+    "https://www.spot.uz/ru/tag/бензин/"
+  ],
+  "facts": {
+    "цена": {
+      "цена, млн сум/т": 13.87,
+      "норма (верх коридора), млн сум/т": 20.07,
+      "необъяснённая часть цены (индекс)": "0.0%",
+      "индекс неделей раньше": "0.0%",
+      "метод нормы": "baseline"
+    },
+    "причины в данных": {
+      "мировая цена с доставкой за 4 недели": "-2.8%",
+      "курс доллара за 4 недели": "-0.6%",
+      "запрет экспорта у соседей (по данным)": "да"
+    },
+    "рынок": {
+      "ошибка": "нет сводки биржи за эту неделю"
+    },
+    "продавцы": {
+      "ошибка": "нет заявок продавцов за эти дни"
+    }
+  },
+  "model": "gemma3:12b",
+  "prompt_version": "v4-ollama",
+  "created_at": "2026-12-03T02:06:20"
+}

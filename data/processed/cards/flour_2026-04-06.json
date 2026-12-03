@@ -1,0 +1,68 @@
+{
+  "product": "flour",
+  "week": "2026-04-06",
+  "spike_date": "2026-04-07",
+  "verdict": "не объяснено",
+  "causes": [],
+  "dropped_causes": 0,
+  "news_review": [
+    {
+      "number": 1,
+      "about": "Мука",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 2,
+      "about": "Пропан",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 3,
+      "about": "Пропан",
+      "category": "сообщение_о_росте_цены"
+    },
+    {
+      "number": 4,
+      "about": "Пропан",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 5,
+      "about": "Общие биржевые торги",
+      "category": "нарушение_или_проверка"
+    }
+  ],
+  "behavior_signs": [],
+  "missing_data": [
+    "Данные о ценах на муку за неделю до скачка",
+    "Данные о внешних факторах, влияющих на цену муки за неделю до скачка",
+    "Сводка биржевых торгов мукой за неделю до скачка",
+    "Данные о заявках продавцов муки за дни, предшествующие скачку"
+  ],
+  "explanation": "На неделе 2026-04-06 не проводились торги муки на бирже UZEX, что не позволило зафиксировать изменение цены. В связи с отсутствием данных о ценах, невозможно определить факторы, повлиявшие на стоимость товара.  Мировая цена и курс не могли быть учтены при анализе, поскольку данные за указанную неделю недоступны.  В результате, причины изменения цены не были выявлены, и вердикт проверки – «не объяснено».",
+  "explanation_uz": "2026-04-06 haftasida guruch savdosi UZEX birjasida o'tkazilmagan bo'lib, bu narx o'zgarishini aniqlash imkonini bermadi. Narxlar bo'yicha ma'lumotlar mavjud bo'lmaganligi sababli, tovar qiymatiga ta'sir qilgan omillar aniqlanishga imkon yo'q. Xalqaro narx va kurs tahlil qilishda hisobga olinolmadi, chunki tegishli haftaning ma'lumotlari mavjud emas. Natijada, narx o'zgarishining sabablari aniqlanmagan va tekshirish natijasi – «tushuntirilmadi».",
+  "news_found": [
+    "https://kun.uz/en/news/2026/04/07/competition-committee-suspends-29-firms-from-commodity-exchange-over-flour-sales-violations",
+    "https://www.spot.uz/ru/2025/03/25/prices-monitoring/",
+    "https://www.spot.uz/ru/2026/01/11/propane-comment/",
+    "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+    "https://www.spot.uz/ru/2026/03/30/propane/"
+  ],
+  "facts": {
+    "цена": {
+      "ошибка": "нет торгов или паритета за эту неделю"
+    },
+    "причины в данных": {
+      "ошибка": "нет внешних данных за эту неделю"
+    },
+    "рынок": {
+      "ошибка": "нет сводки биржи за эту неделю"
+    },
+    "продавцы": {
+      "ошибка": "нет заявок продавцов за эти дни"
+    }
+  },
+  "model": "gemma3:12b",
+  "prompt_version": "v4-ollama",
+  "created_at": "2026-12-03T02:05:27"
+}

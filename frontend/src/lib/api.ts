@@ -9,9 +9,9 @@ import { isDemo } from "./products";
 
 type Snapshot = {
   generated_at: string;
-  index: Record<ProductId, IndexRow[]>;
-  cards: Record<ProductId, Card | null>;
-  sellers: Record<ProductId, SellersResponse>;
+  index: Partial<Record<ProductId, IndexRow[]>>; // новый товар может ещё не попасть в снимок
+  cards: Partial<Record<ProductId, Card | null>>;
+  sellers: Partial<Record<ProductId, SellersResponse>>;
 };
 const snapshot = snapshotJson as unknown as Snapshot;
 
@@ -40,12 +40,12 @@ export async function dataSource(): Promise<"api" | string> {
 }
 
 // Последняя неделя реальных данных: от неё считаем демо-ряды, чтобы они заканчивались там же.
-const lastRealWeek = snapshot.index.propane.at(-1)?.week ?? "2026-11-23";
+const lastRealWeek = snapshot.index.propane?.at(-1)?.week ?? "2026-11-23";
 
 export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow[]> {
   // Демо-макеты не идут в API и не смешиваются с биржевыми данными
   if (isDemo(product)) return getDemoRows(product, 104, lastRealWeek).slice(-weeks);
-  const fromSnapshot = snapshot.index[product].slice(-weeks);
+  const fromSnapshot = (snapshot.index[product] ?? []).slice(-weeks);
   if (!(await apiAlive())) return fromSnapshot;
   try {
     const rows = await get<IndexRow[]>(`/index/${product}?weeks=${weeks}`);
@@ -60,7 +60,7 @@ export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow
 export async function getCard(product: ProductId, week: string): Promise<Card | null> {
   // У демо нет карточек ИИ-агента: объяснение для выдуманного товара было бы обманом
   if (isDemo(product)) return null;
-  if (!(await apiAlive())) return snapshot.cards[product];
+  if (!(await apiAlive())) return snapshot.cards[product] ?? null;
   try {
     return await get<Card>(`/cards/${product}/${week}`);
   } catch {
@@ -72,7 +72,7 @@ export async function getCard(product: ProductId, week: string): Promise<Card | 
 
 export async function getSellers(product: ProductId): Promise<SellersResponse> {
   if (isDemo(product)) return { shares: [], flags: [] };
-  if (!(await apiAlive())) return snapshot.sellers[product];
+  if (!(await apiAlive())) return snapshot.sellers[product] ?? { shares: [], flags: [] };
   try {
     return await get<SellersResponse>(`/sellers/${product}`);
   } catch {

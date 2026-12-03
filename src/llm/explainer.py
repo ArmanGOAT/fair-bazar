@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from pydantic import BaseModel
 
-from src.config import CARDS_DIR, FAIR_PRICE_METHOD, LLM_MODEL, PRODUCTS, PROMPT_VERSION
+from src.config import ALERT_THRESHOLDS, CARDS_DIR, FAIR_PRICE_METHOD, LLM_MODEL, PRODUCTS, PROMPT_VERSION
 from src.llm.checks import decide_verdict, verify_causes
 from src.llm.client import chat_json
 from src.llm.news_search import search_news
@@ -83,11 +83,16 @@ explains_rise = true, только если причина по времени �
 behavior_signs — признаки из фактов о поведении рынка и продавцов (объёмы, синхронный рост, доля рынка).
 missing_data — каких данных не хватило для вывода."""
 
-EXPLAIN_PROMPT = """Напиши объяснение для карточки дела: 4–5 простых предложений.
-Что случилось с ценой, какую часть цены не объясняют мировая цена и курс, какие причины
-подтверждены источниками и какой вердикт. Используй только факты ниже. Не обвиняй компании.
-Вердикт уже вынесен проверкой — текст должен с ним совпадать, не делай своих выводов о причинах.
-Цены пиши в миллионах сумов за тонну (например, 11,6 млн сум/т).
+EXPLAIN_PROMPT = """Напиши объяснение для карточки дела: 3–4 простых предложения, как для жителя, а не для юриста.
+1) Что с ценой: цена и верхняя граница нормы. Поле «оценка» уже посчитано кодом — повтори её смысл
+   своими словами. Если оценка «в пределах допуска», не пиши, что цена превысила норму, без этой оговорки.
+2) Что изменилось в мировой цене с доставкой и курсе доллара.
+3) Новости: причины из «объясняют рост» назови как объяснение роста. Причины из «проверены, но рост
+   не объясняют» упомяни только так: «проверили …, но это не объясняет рост». Никогда не пиши, что рост
+   «связан» с причиной из второго списка. Если обе группы пусты — скажи, что внешней причины в новостях нет.
+Цена — это цена на товарной бирже UZEX (Fair Bazar — название нашего сервиса, не биржа).
+Последнее предложение — короткий итог, без повторов. Используй только факты ниже. Не обвиняй компании. Не пиши «проверка признаёт» и похожие канцелярские обороты.
+Цены — в миллионах сумов за тонну с запятой: 11,6 млн сум/т. Даты — ДД.ММ.ГГГГ: 12.01.2026. Проценты с запятой: 1,6%.
 explanation — на русском, explanation_uz — тот же текст на узбекском ЛАТИНИЦЕЙ (o‘, g‘, sh, ch),
 без единой кириллической буквы.
 
@@ -242,6 +247,28 @@ def _fix_numbered_urls(causes: list[dict], news: list[dict]) -> list[dict]:
     return causes
 
 
+def _cause_line(cause: dict) -> str:
+    """Причина для текста: цитата и дата новости в виде ДД.ММ.ГГГГ."""
+    y, m, d = cause["date"][:10].split("-")
+    return f"{cause['quote']} (новость от {d}.{m}.{y})"
+
+
+def _assessment(facts: dict) -> str:
+    """Оценка цены словами — как статус на сайте (пороги ALERT_THRESHOLDS: 5% и 10%)."""
+    raw = str((facts.get("цена") or {}).get("необъяснённая часть цены (индекс)", "")).rstrip("%")
+    try:
+        index = float(raw) / 100
+    except ValueError:
+        return "нет данных"
+    if index >= ALERT_THRESHOLDS["public"]["index"]:
+        return f"цена завышена: {index:.1%} цены не объясняют внешние причины"
+    if index >= ALERT_THRESHOLDS["regulator"]["index"]:
+        return f"требуется наблюдение: {index:.1%} цены не объясняют внешние причины"
+    if index > 0:
+        return f"в пределах допуска: цена выше верхней границы нормы на {index:.1%}, допуск — до 5%"
+    return "цена в пределах нормы"
+
+
 def explain_alert(product: str, week: str, spike_date: str, save: bool = True) -> dict:
     """Карточка дела по одной тревоге. Сохраняется в data/processed/cards/<product>_<week>.json."""
     name = PRODUCTS[product]["name"]
@@ -269,9 +296,11 @@ def explain_alert(product: str, week: str, spike_date: str, save: bool = True) -
     verdict = decide_verdict(causes)
 
     # Шаг 5. Короткое объяснение по проверенным фактам
-    summary = {"товар": name, "неделя": week, "вердикт": verdict, "данные": facts.get("цена"),
+    summary = {"товар": name, "неделя": week, "оценка": _assessment(facts), "данные": facts.get("цена"),
                "причины в данных": facts.get("причины в данных"),
-               "подтверждённые причины": causes, "поведение": checklist["behavior_signs"]}
+               "объясняют рост": [_cause_line(c) for c in causes if c["explains_rise"]],
+               "проверены, но рост не объясняют": [_cause_line(c) for c in causes if not c["explains_rise"]],
+               "поведение": checklist["behavior_signs"]}
     messages = [{"role": "user", "content": EXPLAIN_PROMPT.format(facts=json.dumps(summary, ensure_ascii=False, indent=1))}]
     text = chat_json(messages, Explanation, system=SYSTEM)
     if _has_cyrillic(text.explanation_uz):  # узбекский — латиницей; код проверяет и просит переписать один раз

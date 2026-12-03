@@ -9,17 +9,17 @@ const mln = (value: number) => (value / 1e6).toFixed(2).replace(".", ",").replac
 export function PriceBreakdown({ data }: { data: Breakdown }) {
   const { t } = useLang();
   const scale = Math.max(data.price, data.high);
-  const labels = {
-    world: t.bdWorld, transport: t.bdTransport, taxes: t.bdTaxes, market: t.bdMarket, band: t.bdBand, unexplained: t.bdUnexplained,
-  };
-  // Строки: шаги и промежуточные итоги после налогов, после наценки и после непонятной части
+  const labels = { world: t.bdWorld, transport: t.bdTransport, taxes: t.bdTaxes, unexplained: t.bdUnexplained };
+  const value = (key: Breakdown["steps"][number]["key"]) => data.steps.find((s) => s.key === key)?.value ?? 0;
+  // Строки: цена импорта → обычная надбавка биржи → верх нормы → необъяснённая часть → цена на бирже.
+  // «Наценка» и «обычный разброс» из API показываем одной строкой: по отдельности наценка бывает
+  // отрицательной, а разброс — огромным, и это сбивает с толку. Вместе они = верх нормы − цена импорта.
   const rows: { label: string; value: number; kind: "step" | "total" | "bad" }[] = [];
-  for (const step of data.steps) {
-    rows.push({ label: labels[step.key], value: step.value, kind: step.key === "unexplained" ? "bad" : "step" });
-    if (step.key === "taxes") rows.push({ label: t.bdImport, value: data.parity, kind: "total" });
-    if (step.key === "market") rows.push({ label: t.bdMid, value: data.mid, kind: "total" });
-    if (step.key === "band") rows.push({ label: t.bdHigh, value: data.high, kind: "total" });
-  }
+  for (const key of ["world", "transport", "taxes"] as const) rows.push({ label: labels[key], value: value(key), kind: "step" });
+  rows.push({ label: t.bdImport, value: data.parity, kind: "total" });
+  rows.push({ label: t.bdMarkup, value: data.high - data.parity, kind: "step" });
+  rows.push({ label: t.bdHigh, value: data.high, kind: "total" });
+  if (!data.price_below_norm) rows.push({ label: labels.unexplained, value: value("unexplained"), kind: "bad" });
   rows.push({ label: t.bdPrice, value: data.price, kind: "total" });
 
   return (

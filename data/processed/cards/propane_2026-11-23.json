@@ -2,16 +2,8 @@
   "product": "propane",
   "week": "2026-11-23",
   "spike_date": "2026-11-29",
-  "verdict": "частично",
-  "causes": [
-    {
-      "kind": "потолок_цены",
-      "url": "https://www.spot.uz/ru/2026/01/12/propane-limit/",
-      "date": "2026-01-12",
-      "quote": "Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены заявок импортёров и производителей.",
-      "explains_rise": false
-    }
-  ],
+  "verdict": "не объяснено",
+  "causes": [],
   "dropped_causes": 1,
   "news_review": [
     {
@@ -42,7 +34,7 @@
     {
       "number": 6,
       "about": "Сжиженный газ",
-      "category": "честная_причина"
+      "category": "нарушение_или_проверка"
     },
     {
       "number": 7,
@@ -56,15 +48,15 @@
     }
   ],
   "behavior_signs": [
-    "Отсутствие заявок продавцов за последние дни",
-    "Отсутствие сводки биржи за текущую неделю"
+    "Недостаточно данных о заявках продавцов для анализа их поведения.",
+    "Отсутствует сводка биржи за рассматриваемую неделю, что затрудняет оценку динамики торгов."
   ],
   "missing_data": [
-    "Заявки продавцов",
-    "Сводка биржи за текущую неделю"
+    "Сводка биржи за неделю 2026-11-23",
+    "Заявки продавцов за дни скачка цены"
   ],
-  "explanation": "Цена пропана на UZEX на неделе 2026-11-23 достигла 11.6 млн сум/т, превысив установленный нормативный коридор в 11.41 млн сум/т. Необъяснённая часть цены составила 1.6%, что указывает на факторы, не связанные с базовой ценой.  Мировая цена с доставкой снизилась на 13.0%, а курс доллара вырос на 1.4%, что частично компенсирует снижение мировой цены.  Рост цены, вероятно, связан с введением потолка цен на сжиженный газ, о чём сообщалось 12 января 2026 года.  Проверка признает, что рост цены частично объясняется внешними факторами и мерами регулирования.",
-  "explanation_uz": "Propanning UZEX bozori narxini 2026-yil 23-noyabr haftasida 11.6 mln so'm/tonna darajasiga yetdi, bu esa 11.41 mln so'm/tonna bo'lgan belgilangan me'yoriy diapazonga ortiqcha bo'ldi. Narxning tushuntirib bo'lmaydigan qismi 1.6% ni tashkil etdi, bu esa asosiy narx bilan bog'liq bo'lmagan omillarga ishora qiladi. Dunyo bozori yetkazib berish narxi 13.0% ga kamaydi, AQSh dollarining kursi esa 1.4% ga oshdi, bu esa dunyo bozori narxining pasayishini qisman qoplaydi. Narxning oshishi, ehtimol, 2026-yil 12-yanvar kuni e'lon qilingan suyuqlashtirilgan gaz narxini cheklash choraligining ta'siridan kelib chiqqan. Tekshirish narxning oshishi tashqi omillar va tartibga solish choralarining qisman ta'siridan kelib chiqqanligini tan oladi.",
+  "explanation": "Цена пропана на бирже UZEX выросла до 11,6 млн сумов за тонну. Это на 1,6% выше верхней границы нормы, что находится в пределах допустимого отклонения (до 5%). Мировая цена с доставкой за последние четыре недели снизилась на 13%, а курс доллара вырос на 1,4%. Проверили информацию о запрете экспорта у соседей, но это не объясняет текущий рост цены. Внешние причины роста в новостях не выявлены.",
+  "explanation_uz": "Propanning UZEX birjasidagi narx 11,6 mln so'm/tonnagacha ko'tarildi. Bu, yuqori chegaradan 1,6% yuqori, ruxlatga yo'l qo'yiladigan 5% gacha bo'lgan farqni tashkil qiladi. So'nggi to'rt haftada yetkazib berish bilan global narx 13% pasaydi, AQSh dollarining kursi esa 1,4% oshdi. Yaqin qo'shnilar tomonidan eksport taqiqlariga oid ma'lumotlar tekshirildi, lekin bu hozirgi narxning o'sishini tushuntirmaydi. Yangiliklarda tashqi sabablar aniqlanmagan.",
   "news_found": [
     "https://kun.uz/en/news/2026/04/07/competition-committee-suspends-29-firms-from-commodity-exchange-over-flour-sales-violations",
     "https://www.spot.uz/ru/2025/03/25/prices-monitoring/",
@@ -96,6 +88,6 @@
     }
   },
   "model": "gemma3:12b",
-  "prompt_version": "v4-ollama",
-  "created_at": "2026-12-03T10:53:23"
+  "prompt_version": "v5-ollama",
+  "created_at": "2026-12-04T00:47:03"
 }

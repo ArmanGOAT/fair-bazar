@@ -3,7 +3,7 @@
 
 /** Настоящие товары биржи и демо-макеты (demo_*): их цифры выдуманы, см. src/lib/demo.ts. */
 export type ProductId =
-  | "propane" | "ai92" | "flour" | "wheat" | "sugar"
+  | "propane" | "ai92" | "flour" | "wheat" | "sugar" | "urea" | "nitrate" | "ammophos" | "potash" | "copper" | "barley" | "amsulfate" | "superphosphate" | "fueloil" | "kerosene" | "crude"
   | "demo_rice" | "demo_oil" | "demo_meat" | "demo_milk" | "demo_potato" | "demo_eggs";
 
 /** Одна строка /index/{product} (таблица processed/index_table). Цены — сум за тонну. */

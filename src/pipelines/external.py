@@ -7,6 +7,7 @@
     events.csv        product, start, end, event              — запреты экспорта и т. п.
     news.csv          date, url, title, text                  — новости для агента
 """
+import functools
 import io
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -82,16 +83,21 @@ def fetch_eia(series: str) -> pd.DataFrame:
     return df.groupby("week", as_index=False)["value"].mean()
 
 
-def fetch_worldbank(column: str) -> pd.DataFrame:
-    """Месячный ряд Всемирного банка -> каждая неделя получает цену своего месяца."""
+@functools.lru_cache(maxsize=1)
+def _worldbank_sheet() -> pd.DataFrame:
+    """Таблица «Monthly Prices» Всемирного банка — скачивается один раз за запуск, а не на каждый товар."""
     page = requests.get(WORLD_BANK_PAGE, headers=HEADERS, timeout=60).text
     match = re.search(r'https://thedocs\.worldbank\.org/[^"]+CMO-Historical-Data-Monthly\.xlsx', page)
     if match is None:
         raise RuntimeError("Не нашёл ссылку на CMO-Historical-Data-Monthly.xlsx")
     response = requests.get(match.group(0), headers=HEADERS, timeout=120)
     response.raise_for_status()
+    return pd.read_excel(io.BytesIO(response.content), sheet_name="Monthly Prices", skiprows=4)
 
-    df = pd.read_excel(io.BytesIO(response.content), sheet_name="Monthly Prices", skiprows=4)
+
+def fetch_worldbank(column: str) -> pd.DataFrame:
+    """Месячный ряд Всемирного банка -> каждая неделя получает цену своего месяца."""
+    df = _worldbank_sheet().copy()
     df = df.rename(columns={df.columns[0]: "month_code"})
     df = df[df["month_code"].astype(str).str.match(r"^\d{4}M\d{2}$")]
     df["month"] = pd.to_datetime(df["month_code"].str.replace("M", "-") + "-01")
@@ -120,13 +126,23 @@ def fetch_fao(series: str) -> pd.DataFrame:
 
 def update_world() -> pd.DataFrame:
     parts = []
+    path = EXTERNAL_DIR / "world_prices.csv"
+    saved = pd.read_csv(path, parse_dates=["week"]) if path.exists() else None
     for product, source in WORLD_SOURCES.items():
-        if source["source"] == "eia":
-            df = fetch_eia(source["series"])
-        elif source["source"] == "fao":
-            df = fetch_fao(source["series"])
-        else:
-            df = fetch_worldbank(source["column"])
+        try:
+            if source["source"] == "eia":
+                df = fetch_eia(source["series"])
+            elif source["source"] == "fao":
+                df = fetch_fao(source["series"])
+            else:
+                df = fetch_worldbank(source["column"])
+        except Exception as err:  # источник недоступен — берём сохранённые недели, а не роняем весь пайплайн
+            old = saved[saved["product"] == product] if saved is not None else None
+            if old is None or old.empty:
+                raise
+            print(f"[world] {product}: источник недоступен ({type(err).__name__}), оставлены сохранённые {len(old)} недель")
+            parts.append(old[["week", "product", "world_price_usd", "transport_usd"]])
+            continue
         df["product"] = product
         df["world_price_usd"] = df["value"] * source["usd_per_ton"]
         df["transport_usd"] = TRANSPORT_USD[product]

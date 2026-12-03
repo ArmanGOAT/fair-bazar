@@ -183,6 +183,28 @@ def _product_of(heading: str) -> str | None:
         return "wheat"
     if re.search(r"\bсахар", h) and not re.search(r"трост|спирт", h):
         return "sugar"
+    if re.search(r"\bкарбамид", h):
+        return "urea"
+    if re.search(r"\bселитр", h):
+        return "nitrate"
+    if re.search(r"\bаммофос", h):
+        return "ammophos"
+    if re.search(r"хлористый калий|калий хлорист", h):
+        return "potash"
+    if re.search(r"\bмед[ьи]\b|катодн", h):
+        return "copper"
+    if re.search(r"\bячмен", h):
+        return "barley"
+    if re.search(r"сульфат аммони", h):
+        return "amsulfate"
+    if re.search(r"суперфосфат", h):
+        return "superphosphate"
+    if re.search(r"\bмазут", h):
+        return "fueloil"
+    if re.search(r"\bкеросин", h):
+        return "kerosene"
+    if re.search(r"нефт", h):
+        return "crude"
     return None
 
 

@@ -1,8 +1,14 @@
 "use client";
 
+import { useState } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { IndexRow } from "@/lib/types";
 import { fmtShortDate, useLang } from "@/lib/i18n";
+import { Segmented } from "./ui";
+
+// Быстрые периоды: последние N недель или вся история. Любой другой — двумя датами справа.
+const PRESETS = ["26", "52", "156", "all"] as const;
+type Preset = (typeof PRESETS)[number];
 
 type Point = { week: string; price: number; band: [number, number]; high: number; over: boolean };
 
@@ -16,6 +22,30 @@ export function PriceChart({
   onSelect?: (week: string) => void;
 }) {
   const { lang, t } = useLang();
+  const n = rows.length;
+  const startFor = (p: Preset) => (p === "all" ? 0 : Math.max(0, n - Number(p)));
+  // Видимое окно графика: индексы первой и последней недели. По умолчанию — последний год.
+  const [range, setRange] = useState(() => ({ start: startFor("52"), end: n - 1 }));
+  const start = Math.min(range.start, Math.max(0, n - 1));
+  const end = Math.min(range.end, n - 1);
+  const preset = PRESETS.find((p) => end === n - 1 && start === startFor(p)) ?? null;
+  const presets = PRESETS.filter((p) => p === "all" || n > Number(p));
+  const pick = (p: Preset) => setRange({ start: startFor(p), end: n - 1 });
+  // Ручной выбор: дата превращается в ближайшую неделю внутри истории; «с» не может оказаться позже «по»
+  const day = (i: number) => rows[i].week.slice(0, 10);
+  const [outOfRange, setOutOfRange] = useState(false);
+  const rangeText = n ? t.rangeAvail(fmtShortDate(rows[0].week), fmtShortDate(rows[n - 1].week)) : "";
+  const setFrom = (iso: string) => {
+    if (!iso) return;
+    const i = rows.findIndex((r) => r.week.slice(0, 10) >= iso);
+    setRange({ start: Math.min(i === -1 ? n - 1 : i, end), end });
+  };
+  const setTo = (iso: string) => {
+    if (!iso) return;
+    let i = n - 1;
+    while (i > 0 && rows[i].week.slice(0, 10) > iso) i--;
+    setRange({ start, end: Math.max(i, start) });
+  };
   const data: Point[] = rows.map((r) => ({
     week: r.week,
     price: r.price / 1e6,
@@ -31,15 +61,46 @@ export function PriceChart({
     const [y, m] = iso.split("-");
     return `${months[Number(m) - 1]} ${y.slice(2)}`;
   };
-  const firstOfMonth = data.filter((d, i) => i === 0 || d.week.slice(5, 7) !== data[i - 1].week.slice(5, 7)).map((d) => d.week);
-  const ticks = firstOfMonth.filter((_, i) => i % 2 === 0);
+  // Подписи оси — начала месяцев в видимом окне, не больше ~7 штук при любой длине периода
+  const visible = data.slice(start, end + 1);
+  const firstOfMonth = visible.filter((d, i) => i === 0 || d.week.slice(5, 7) !== visible[i - 1].week.slice(5, 7)).map((d) => d.week);
+  const step = Math.max(1, Math.ceil(firstOfMonth.length / 7));
+  const ticks = firstOfMonth.filter((_, i) => i % step === 0);
 
   return (
     <div>
+      {n > 1 && (
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 sm:mb-7">
+          {presets.length > 1 && (
+            <Segmented<Preset | "">
+              label={t.periodLabel}
+              value={preset ?? ""}
+              onChange={(p) => p && pick(p)}
+              options={presets.map((p) => ({ value: p, label: t.periods[p] }))}
+            />
+          )}
+          {/* Свой период: две даты в границах истории; клик по полю открывает календарь */}
+          <div className="relative flex flex-col gap-1 max-sm:w-full">
+            <div
+              role="group"
+              aria-label={t.customRange}
+              className={`inline-flex items-center gap-1 rounded-lg border bg-page p-0.5 text-sm transition-colors ${
+                preset ? "border-line" : "border-navy/50 ring-2 ring-navy/10"
+              }`}
+            >
+              <DateField label={t.rangeFrom} value={day(start)} min={day(0)} max={day(end)} onPick={setFrom} onBad={setOutOfRange} />
+              <span className="px-0.5 text-muted" aria-hidden>—</span>
+              <DateField label={t.rangeTo} value={day(end)} min={day(start)} max={day(n - 1)} onPick={setTo} onBad={setOutOfRange} />
+            </div>
+            {/* Границы истории — приписка под датами, на ряд не влияет: календарь гасит дни за ними, текст краснеет при вводе вне границ */}
+            <span className={`text-xs num whitespace-nowrap transition-colors sm:absolute sm:right-0 sm:top-full sm:mt-1 ${outOfRange ? "text-bad font-medium" : "text-muted"}`}>{rangeText}</span>
+          </div>
+        </div>
+      )}
       <div className="h-72 sm:h-80 -ml-2 cursor-pointer">
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
-            data={data}
+            data={visible}
             margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
             onClick={(state) => {
               if (state?.activeLabel != null) onSelect?.(String(state.activeLabel));
@@ -50,7 +111,7 @@ export function PriceChart({
               tickLine={false} axisLine={{ stroke: "#dde3ea" }} />
             <YAxis domain={["dataMin - 0.5", "dataMax + 0.5"]} tickFormatter={(v: number) => v.toFixed(0)}
               tick={{ fontSize: 12, fill: "#5b6678" }} tickLine={false} axisLine={false} width={36}
-              label={{ value: `${t.mln} ${t.sum}/т`, angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "#5b6678" }} />
+              label={{ value: `${t.mln} ${t.sum}/${t.tonUnit}`, angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "#5b6678" }} />
             <Tooltip
               content={({ active, payload }) => {
                 if (!active || !payload?.length) return null;
@@ -93,5 +154,46 @@ export function PriceChart({
       </div>
       <p className="mt-2 text-xs text-muted">{t.chartNote} {t.pickHint}.</p>
     </div>
+  );
+}
+
+// Поле даты, которое не выпускает за границы истории. Календарь браузера сам гасит недоступные дни (min/max);
+// при ручном вводе черновик вне границ подсвечивается и не применяется, а при уходе с поля возвращается прежняя дата.
+function DateField({ label, value, min, max, onPick, onBad }: {
+  label: string; value: string; min: string; max: string; onPick: (iso: string) => void; onBad: (bad: boolean) => void;
+}) {
+  const [draft, setDraftState] = useState<string | null>(null);
+  const setDraft = (v: string | null) => {
+    setDraftState(v);
+    onBad(v != null);
+  };
+  const bad = draft != null;
+  return (
+    <input
+      type="date"
+      aria-label={label}
+      aria-invalid={bad}
+      value={draft ?? value}
+      min={min}
+      max={max}
+      onChange={(e) => {
+        const v = e.target.value;
+        if (v && v >= min && v <= max) {
+          setDraft(null);
+          onPick(v);
+        } else setDraft(v);
+      }}
+      onBlur={() => setDraft(null)}
+      onClick={(e) => {
+        try {
+          e.currentTarget.showPicker();
+        } catch {
+          /* старые браузеры: календарь открывается своим значком */
+        }
+      }}
+      className={`num min-w-0 flex-1 sm:w-[8.5rem] sm:flex-none cursor-pointer rounded-md bg-surface px-2 py-1 text-ink shadow-sm outline-none transition-colors hover:bg-navy/5 focus-visible:ring-2 ${
+        bad ? "ring-2 ring-bad/50 text-bad" : "focus-visible:ring-navy/30"
+      }`}
+    />
   );
 }

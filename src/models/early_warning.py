@@ -17,7 +17,7 @@ ALERT_INDEX = 0.05
 MAX_GAP_DAYS = 14  # следующая строка дальше двух недель — это уже не «следующая неделя»
 START = "2021-01-01"
 STARTS = {"flour": "2023-01-01"}  # у муки мало недель с паритетом: с 2021 года коридору не хватает истории
-PRODUCT_CODES = {"propane": 0, "ai92": 1, "flour": 2, "wheat": 3, "sugar": 4}
+PRODUCT_CODES = {"propane": 0, "ai92": 1, "flour": 2, "wheat": 3, "sugar": 4, "urea": 5, "nitrate": 6, "ammophos": 7, "potash": 8, "copper": 9, "barley": 10, "amsulfate": 11, "superphosphate": 12, "fueloil": 13, "kerosene": 14, "crude": 15}
 
 FEATURES = [
     "art_index", "index_chg", "price_chg", "offered_vs_norm", "sold_share", "buyers_vs_norm",

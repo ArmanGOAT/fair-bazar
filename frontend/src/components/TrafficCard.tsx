@@ -2,21 +2,19 @@
 
 import Link from "next/link";
 import type { IndexRow, ProductId } from "@/lib/types";
-import { isDemo, PRODUCTS, statusOf } from "@/lib/products";
+import { isDemo, isStale, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtDate, fmtMln, useLang } from "@/lib/i18n";
 import { ArrowRight, ProductIcon } from "./Icons";
-import { STATUS_STYLE, StatusBadge } from "./Status";
+import { STALE_STYLE, STATUS_STYLE, StaleBadge, StatusBadge } from "./Status";
 import { PriceSplitBar } from "./PriceSplitBar";
 
 export function TrafficCard({ product, row, latestWeek }: { product: ProductId; row: IndexRow; latestWeek: string }) {
   const { lang, t } = useLang();
   const status = statusOf(row);
-  const s = STATUS_STYLE[status];
-  const extra = Math.round(row.art_index * 100);
   const name = lang === "ru" ? PRODUCTS[product].ru : PRODUCTS[product].uz;
-  // Товар давно не торговался (например, мука на бирже — с 08.2025): честно пишем дату последних торгов.
-  const weeksBehind = Math.round((Date.parse(latestWeek) - Date.parse(row.week)) / (7 * 864e5));
-  const stale = weeksBehind > 4;
+  // Товар давно не торговался (например, мука на бирже — с 08.2025): серая карточка «Нет торгов» и дата последних торгов.
+  const stale = isStale(row, latestWeek);
+  const s = stale ? STALE_STYLE : STATUS_STYLE[status];
 
   return (
     <Link
@@ -36,21 +34,21 @@ export function TrafficCard({ product, row, latestWeek }: { product: ProductId; 
       </div>
 
       <div className="mt-4 flex items-center gap-2">
-        <StatusBadge status={status} />
+        {stale ? <StaleBadge /> : <StatusBadge status={status} />}
         {isDemo(product) && (
           <span className="rounded-md border border-dashed border-muted px-2 py-0.5 text-xs font-medium text-muted">{t.demoBadge}</span>
         )}
       </div>
 
       <div className="mt-4">
-        <PriceSplitBar index={row.art_index} compact />
+        {stale ? <div className="h-2.5 rounded-full bg-page border border-line" /> : <PriceSplitBar index={row.art_index} compact />}
       </div>
 
       <div className="mt-4 pt-4 border-t border-line flex items-end justify-between gap-2 text-sm">
         <div>
           <div className="text-muted">{stale ? t.price : t.nowPrice}</div>
           <div className="font-semibold num">
-            {fmtMln(row.price, t)} <span className="font-normal text-muted">{t.sum}/т</span>
+            {fmtMln(row.price, t)} <span className="font-normal text-muted">{t.sum}/{t.tonUnit}</span>
           </div>
         </div>
         <div className="text-right">
