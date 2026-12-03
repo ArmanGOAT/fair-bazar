@@ -92,6 +92,10 @@ def breakdown(product: str, week: str | None = None):
     if any(pd.isna(v) for v in (price, mid, high, parity, world, transport)):
         raise HTTPException(404, "Нет данных за эту неделю")
     unexplained = max(0.0, price - high)
+    # Обычный недельный объём торгов (медиана по сводкам биржи): чтобы оценить переплату за неделю.
+    # Объёмы есть не у всех товаров и не за каждую неделю — тогда None, и сайт показывает только переплату на тонну.
+    volumes = weekly.loc[weekly["product"] == product, "sold_t"].dropna() if "sold_t" in weekly else pd.Series(dtype=float)
+    typical_week_t = float(volumes.median()) if len(volumes) >= 8 else None
     return {
         "product": product, "week": stamp.strftime("%Y-%m-%d"),
         "price": price, "mid": mid, "high": high, "parity": parity, "unexplained": unexplained,
@@ -104,6 +108,7 @@ def breakdown(product: str, week: str | None = None):
             {"key": "unexplained", "value": unexplained},
         ],
         "price_below_norm": price < high,
+        "typical_week_t": typical_week_t,  # обычный объём торгов, т/неделю [ОЦЕНКА: медиана сводок]
         # Исходные значения, из которых посчитаны шаги: для блока «Откуда взялись цифры»
         "inputs": {
             "world_usd": float(features["world_price_usd"]),  # мировая цена, $/т

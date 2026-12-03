@@ -92,6 +92,8 @@ export interface Breakdown {
   unexplained: number;
   steps: { key: "world" | "transport" | "taxes" | "market" | "band" | "unexplained"; value: number }[];
   price_below_norm: boolean;
+  /** Обычный объём торгов, т в неделю (медиана сводок биржи); null — объёмов нет. */
+  typical_week_t?: number | null;
   /** Исходные значения шагов (из API): для блока «Откуда взялись цифры». */
   inputs: { world_usd: number; transport_usd: number; usd_uzs: number; duty: number; vat: number };
 }

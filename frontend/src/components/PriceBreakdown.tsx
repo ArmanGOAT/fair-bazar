@@ -4,6 +4,7 @@ import type { Breakdown } from "@/lib/types";
 import { useLang } from "@/lib/i18n";
 
 const mln = (value: number) => (value / 1e6).toFixed(2).replace(".", ",").replace("-", "−");
+const dec = (value: number) => value.toFixed(1).replace(".", ",");
 
 /** «Водопад» цены: шаги от мировой цены до цены на бирже. Одна шкала для всех полос = max(цена, верх нормы). */
 export function PriceBreakdown({ data }: { data: Breakdown }) {
@@ -45,6 +46,14 @@ export function PriceBreakdown({ data }: { data: Breakdown }) {
       <div className="mt-2 text-xs text-muted">{t.bdUnit}</div>
       <p className="mt-3 text-sm text-muted">{t.bdCaption}</p>
       {data.price_below_norm && <p className="mt-2 text-sm font-medium text-ok">{t.bdBelow}</p>}
+      {data.unexplained / data.price >= 0.05 && (
+        // Вывод из разбивки: переплата на тонну — факт; за неделю — оценка по обычному объёму торгов.
+        // Порог 5% — тот же, что у светофора (statusOf): в пределах допуска переплатой не называем.
+        <p className="mt-2 text-sm font-medium text-bad">
+          {t.bdOverTon(mln(data.unexplained))}
+          {data.typical_week_t ? ` ${t.bdOverWeek(dec(data.typical_week_t / 1e3), dec((data.unexplained * data.typical_week_t) / 1e9))}` : ""}
+        </p>
+      )}
     </div>
   );
 }
