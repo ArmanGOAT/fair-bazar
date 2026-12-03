@@ -18,8 +18,10 @@ from src.config import CARDS_DIR, PRODUCTS, VAT_RATE
 from src.pipelines.storage import load_table, table_exists
 
 app = FastAPI(title="Fair Bazar API")
-app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["GET", "POST"],
-                   allow_headers=["Content-Type"])
+# Сайт локально и через публичный туннель Cloudflare (адрес *.trycloudflare.com меняется при каждом запуске)
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"],
+                   allow_origin_regex=r"https://[a-z0-9-]+\.trycloudflare\.com",
+                   allow_methods=["GET", "POST"], allow_headers=["Content-Type"])
 
 CAUSE_NAMES = {
     "запрет_экспорта": "Запрет экспорта у соседей", "ремонт_завода": "Ремонт завода",
