@@ -24,9 +24,21 @@ def test_status_thresholds_match_site():
     assert telegram.status(0.10) == "red"
 
 
-def test_one_post_per_product_traded_this_week():
+def test_first_run_posts_every_product_and_marks_ones_without_trades():
     posts = telegram.build_posts(make_table(), posted={}, site_url=None)
-    assert [p["product"] for p in posts] == ["propane", "wheat"]  # мука не торговалась — поста нет
+    assert [(p["product"], p["stale"]) for p in posts] == [("propane", False), ("wheat", False), ("flour", True)]
+    flour = posts[2]
+    assert flour["card"]["status"] == "stale"
+    assert "Un: savdo bölmagan" in flour["caption"] and "Мука: нет новых торгов" in flour["caption"]
+    assert "Последние торги: неделя с 11 августа 2025" in flour["caption"]
+    assert flour["caption"].index("Un: savdo") < flour["caption"].index("Мука: нет")
+
+
+def test_new_product_without_trades_this_week_is_posted_once():
+    posted = {"propane": "2026-11-23", "wheat": "2026-11-23"}
+    assert [p["product"] for p in telegram.build_posts(make_table(), posted, None)] == ["flour"]
+    posted["flour"] = "2025-08-11"
+    assert telegram.build_posts(make_table(), posted, None) == []
 
 
 def test_caption_uzbek_first_then_russian():
@@ -55,7 +67,8 @@ def test_button_links_to_product_page_only_with_https():
 
 
 def test_already_published_weeks_are_skipped():
-    posts = telegram.build_posts(make_table(), posted={"propane": "2026-11-23"}, site_url=None)
+    posted = {"propane": "2026-11-23", "flour": "2025-08-11"}
+    posts = telegram.build_posts(make_table(), posted=posted, site_url=None)
     assert [p["product"] for p in posts] == ["wheat"]
 
 
@@ -91,6 +104,7 @@ def test_replace_deletes_old_posts_and_reposts_with_new_link(tmp_path, monkeypat
     count = telegram.run("token", "@channel", "https://new.example", replace=True)
 
     assert sorted(deleted) == [7, 10, 11]
-    assert count == 2
-    assert sent == ["https://new.example/product/propane", "https://new.example/product/wheat"]
-    assert telegram.load_state(state_path)["messages"] == {"propane": [101], "wheat": [102]}
+    assert count == 3  # после замены — все товары, мука серой карточкой
+    assert sent == ["https://new.example/product/propane", "https://new.example/product/wheat",
+                    "https://new.example/product/flour"]
+    assert telegram.load_state(state_path)["messages"] == {"propane": [101], "wheat": [102], "flour": [103]}

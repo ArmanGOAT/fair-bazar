@@ -2,7 +2,8 @@
 
 Подпись: сначала узбекский (новый латинский алфавит: ş, ç, ö, ğ — как на сайте), затем русский.
 Кнопка под постом ведёт на страницу товара на сайте.
-Пост выходит, только если у товара есть торги на последней неделе и эта неделя ещё не публиковалась.
+Пост выходит по каждому товару, у которого есть ещё не опубликованная неделя: новые торги или новый товар.
+Без истории постов (первый запуск, --replace) — по всем товарам; без торгов на последней неделе — серая карточка «нет торгов».
 Что уже опубликовано и id постов — в data/processed/channel_state.json.
 replace (--replace): удалить прежние посты бота и опубликовать последнюю неделю заново — так делает демо-скрипт
 при каждом запуске, потому что у туннеля каждый раз новый адрес. Telegram даёт удалять посты не старше 48 часов.
@@ -56,6 +57,10 @@ TEXT = {
         "extra": "nima uçunligi noma’lum",
         "disclaimer": "Indeks qoidabuzarlikni isbotlamaydi: u narxning qaysi qismini taşqi sabablar izohlamasligini körsatadi.",
         "more": "Batafsil",
+        "stale_status": "Savdo bölmagan",
+        "stale_title": "{p}: savdo bölmagan",
+        "last_trade": "Oxirgi savdo: {d}",
+        "last_price": "Oxirgi narx {price} mln söm tonnasi · me’yor {high} mln gaça",
     },
     "ru": {
         "status": {"green": "Цена честная", "yellow": "Присматриваемся", "red": "Цена завышена"},
@@ -71,6 +76,10 @@ TEXT = {
         "extra": "непонятно за что",
         "disclaimer": "Индекс не доказывает нарушение: он показывает, какую часть цены не объясняют внешние причины.",
         "more": "Подробнее",
+        "stale_status": "Нет торгов",
+        "stale_title": "{p}: нет новых торгов",
+        "last_trade": "Последние торги: неделя с {d}",
+        "last_price": "Последняя цена {price} млн сум за тонну · норма до {high} млн",
     },
 }
 
@@ -121,17 +130,35 @@ def save_state(state: dict, path: Path = STATE_PATH) -> None:
     path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
-def fresh_products(table: pd.DataFrame, posted: dict[str, str]) -> list[tuple[str, pd.DataFrame]]:
-    """Товары с торгами на последней неделе, которую ещё не публиковали."""
+def names(product: str) -> dict:
+    """Названия товара. Новый товар, которого нет в PRODUCTS, берёт русское название из config —
+    узбекское стоит добавить в PRODUCTS выше."""
+    if product in PRODUCTS:
+        return PRODUCTS[product]
+    from src.config import PRODUCTS as CONFIG_PRODUCTS
+
+    name = CONFIG_PRODUCTS.get(product, {}).get("name", product)
+    return {"ru": name, "short_ru": name, "uz": name, "short_uz": name}
+
+
+def products_to_post(table: pd.DataFrame, posted: dict[str, str]) -> list[tuple[str, pd.DataFrame, bool]]:
+    """(товар, ряды, нет_новых_торгов) для товаров, у которых есть неделя, ещё не попавшая в канал.
+
+    Сюда попадают и новые торги, и новый товар, которого в канале ещё не было.
+    Без истории постов (первый запуск или --replace) — все товары; не торговавшиеся на последней неделе
+    помечаются «нет торгов».
+    """
     table = table.sort_values("week")
     newest = table["week"].max()
+    order = list(PRODUCTS) + sorted(set(table["product"]) - set(PRODUCTS))
     out = []
-    for product in PRODUCTS:
+    for product in order:
         rows = table[table["product"] == product]
-        if rows.empty or rows["week"].iloc[-1] < newest:
-            continue  # на последней неделе не торговался
-        if rows["week"].iloc[-1].strftime("%Y-%m-%d") > posted.get(product, ""):
-            out.append((product, rows))
+        if rows.empty:
+            continue
+        last = rows["week"].iloc[-1]
+        if last.strftime("%Y-%m-%d") > posted.get(product, ""):
+            out.append((product, rows, last < newest))
     return out
 
 
@@ -145,39 +172,55 @@ def _change(rows: pd.DataFrame, lang: str) -> str:
     return f" ({fmt_change(last['price'] / prev['price'] - 1)} {when})"
 
 
-def card_content(product: str, rows: pd.DataFrame) -> dict:
-    """Тексты и числа для картинки."""
+def card_content(product: str, rows: pd.DataFrame, stale: bool = False) -> dict:
+    """Тексты и числа для картинки. stale — на последней неделе торгов не было: серая карточка."""
     last = rows.iloc[-1]
     st = status(last["art_index"])
     extra = round(last["art_index"] * 100)
-    content = {"status": st, "ok": 100 - extra, "extra": extra}
+    content = {"status": "stale" if stale else st, "ok": 100 - extra, "extra": extra}
     for lang in ("uz", "ru"):
-        t, names = TEXT[lang], PRODUCTS[product]
-        content[f"meta_{lang}"] = f"{names[lang]} · {t['week'].format(d=fmt_date(last['week'], lang))}"
-        content[f"title_{lang}"] = t["verdict"][st].format(p=names[f"short_{lang}"])
-        content[f"now_{lang}"] = t["now"].format(price=fmt_mln(last["price"]), high=fmt_mln(last["high"]))
+        t, n = TEXT[lang], names(product)
+        price = {"price": fmt_mln(last["price"]), "high": fmt_mln(last["high"])}
+        if stale:
+            content[f"meta_{lang}"] = f"{n[lang]} · {t['last_trade'].format(d=fmt_date(last['week'], lang))}"
+            content[f"title_{lang}"] = t["stale_title"].format(p=n[f"short_{lang}"])
+            content[f"now_{lang}"] = t["last_price"].format(**price)
+        else:
+            content[f"meta_{lang}"] = f"{n[lang]} · {t['week'].format(d=fmt_date(last['week'], lang))}"
+            content[f"title_{lang}"] = t["verdict"][st].format(p=n[f"short_{lang}"])
+            content[f"now_{lang}"] = t["now"].format(**price)
         content[f"ok_{lang}"] = t["ok"]
         content[f"extra_{lang}"] = t["extra"]
-    content["chip"] = f"{TEXT['uz']['status'][st]} · {TEXT['ru']['status'][st]}"
+    key = "stale_status" if stale else None
+    content["chip"] = (f"{TEXT['uz'][key]} · {TEXT['ru'][key]}" if key
+                       else f"{TEXT['uz']['status'][st]} · {TEXT['ru']['status'][st]}")
     content["split_title"] = f"{TEXT['uz']['split']} · {TEXT['ru']['split']}"
     return content
 
 
-def caption(product: str, rows: pd.DataFrame) -> str:
+def caption(product: str, rows: pd.DataFrame, stale: bool = False) -> str:
     """Подпись к картинке: узбекский блок, затем русский. Telegram ограничивает подпись 1024 символами."""
     last = rows.iloc[-1]
     st = status(last["art_index"])
     extra = round(last["art_index"] * 100)
     blocks = []
     for lang in ("uz", "ru"):
-        t, names = TEXT[lang], PRODUCTS[product]
-        lines = [
-            f"<b>{t['verdict'][st].format(p=names[f'short_{lang}'])}</b>",
-            t["now"].format(price=fmt_mln(last["price"]), high=fmt_mln(last["high"])) + _change(rows, lang),
-            t["of100"].format(n=extra) if extra >= 1 else t["of100zero"],
-        ]
+        t, n = TEXT[lang], names(product)
+        price = {"price": fmt_mln(last["price"]), "high": fmt_mln(last["high"])}
+        if stale:
+            lines = [
+                f"<b>{t['stale_title'].format(p=n[f'short_{lang}'])}</b>",
+                t["last_trade"].format(d=fmt_date(last["week"], lang)),
+                t["last_price"].format(**price),
+            ]
+        else:
+            lines = [
+                f"<b>{t['verdict'][st].format(p=n[f'short_{lang}'])}</b>",
+                t["now"].format(**price) + _change(rows, lang),
+            ]
+        lines.append(t["of100"].format(n=extra) if extra >= 1 else t["of100zero"])
         alert = str(last.get("alert_public") or "").strip()
-        if alert and lang == "ru":  # причины тревоги конвейер пишет по-русски
+        if alert and lang == "ru" and not stale:  # причины тревоги конвейер пишет по-русски
             lines.append(f"⚠️ {alert[:1].upper()}{alert[1:]}")
         lines.append(f"<i>{t['disclaimer']}</i>")
         blocks.append("\n".join(lines))
@@ -185,10 +228,10 @@ def caption(product: str, rows: pd.DataFrame) -> str:
 
 
 def build_posts(table: pd.DataFrame, posted: dict[str, str], site_url: str | None) -> list[dict]:
-    """По посту на каждый товар с новой неделей: картинка, подпись, кнопка."""
+    """По посту на каждый товар, у которого есть неопубликованная неделя: картинка, подпись, кнопка."""
     base = (site_url or "").rstrip("/")
     posts = []
-    for product, rows in fresh_products(table, posted):
+    for product, rows, stale in products_to_post(table, posted):
         buttons = []
         if base.startswith("https://"):  # Telegram не принимает в кнопках http://localhost и адреса без https
             label = f"{TEXT['uz']['more']} · {TEXT['ru']['more']} →"
@@ -196,8 +239,9 @@ def build_posts(table: pd.DataFrame, posted: dict[str, str], site_url: str | Non
         posts.append({
             "product": product,
             "week": rows["week"].iloc[-1].strftime("%Y-%m-%d"),
-            "caption": caption(product, rows),
-            "card": card_content(product, rows),
+            "stale": stale,
+            "caption": caption(product, rows, stale),
+            "card": card_content(product, rows, stale),
             "buttons": buttons,
         })
     return posts
