@@ -41,7 +41,7 @@ export function Header() {
           </span>
         </Link>
 
-        <div className="flex items-center gap-2 sm:gap-6">
+        <div className="flex items-center gap-2 lg:gap-6">
           <nav aria-label="Основное меню" className="hidden md:flex items-center gap-1">
             {links.map((l) => {
               const active = isActive(l.href);
@@ -79,12 +79,12 @@ export function Header() {
                 key={l}
                 onClick={() => setLang(l)}
                 aria-pressed={lang === l}
-                className={`w-10 sm:w-[6.5rem] py-1 rounded font-semibold text-center transition-colors ${
+                className={`w-10 lg:w-[6.5rem] py-1 rounded font-semibold text-center transition-colors ${
                   lang === l ? "bg-navy text-white" : "text-muted hover:text-ink"
                 }`}
               >
-                <span className="sm:hidden">{l === "uz" ? "UZ" : "RU"}</span>
-                <span className="hidden sm:inline">{l === "uz" ? "Özbekça" : "Русский"}</span>
+                <span className="lg:hidden">{l === "uz" ? "UZ" : "RU"}</span>
+                <span className="hidden lg:inline">{l === "uz" ? "Özbekça" : "Русский"}</span>
               </button>
             ))}
           </div>

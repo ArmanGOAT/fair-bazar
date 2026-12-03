@@ -1,8 +1,9 @@
-// Ссылка на публичный Telegram-канал с ценами. Адрес — в переменной NEXT_PUBLIC_TELEGRAM_URL
-// (frontend/.env.local). Если переменная пустая, ссылок на сайте нет.
+// Ссылка на публичный Telegram-канал с ценами. По умолчанию — канал проекта: .env.local не в git,
+// и без адреса по умолчанию ссылки пропадали у всех, кто не скопировал строку из .env.example.
+// Другой канал — NEXT_PUBLIC_TELEGRAM_URL в frontend/.env.local; пустая строка там убирает ссылки.
 import type { ReactNode, SVGProps } from "react";
 
-export const TG_URL = process.env.NEXT_PUBLIC_TELEGRAM_URL ?? "";
+export const TG_URL = process.env.NEXT_PUBLIC_TELEGRAM_URL ?? "https://t.me/fairbazar_notifier";
 
 export function TelegramIcon(props: SVGProps<SVGSVGElement>) {
   return (
