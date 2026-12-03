@@ -125,6 +125,14 @@ const dict = {
       не_выставил: "Не выставил товар",
       нереальная_цена: "Нереальная цена",
     } as Record<string, string>,
+    flagsHelpTitle: "Что значат флаги",
+    flagHelp: {
+      крупный_продавец: "Продавец с долей 35% и больше выставил товар дороже сделок на 15% и больше",
+      синхронный_рост: "В один день цену подняли половина продавцов и больше",
+      не_выставил: "Продавец, обязанный продавать, 7 дней не выставлял товар",
+      нереальная_цена: "Обязанный продавец выставил больше половины объёма дороже всех сделок",
+    } as Record<string, string>,
+    flagsHelpNote: "Флаг — сигнал проверить, а не доказательство нарушения.",
     methodTitle: "Как это работает",
     methodLead: "Четыре шага от биржевой сделки до понятного вердикта.",
     steps: [
@@ -263,6 +271,14 @@ const dict = {
       не_выставил: "Tovar çiqarmagan",
       нереальная_цена: "Real bölmagan narx",
     } as Record<string, string>,
+    flagsHelpTitle: "Belgilar nimani bildiradi",
+    flagHelp: {
+      крупный_продавец: "Ulushi 35% va undan köp sotuvçi tovarni bitimlardan 15% va undan qimmatroq çiqargan",
+      синхронный_рост: "Bir kunda sotuvçilarning yarmi va undan köpi narxni oşirgan",
+      не_выставил: "Sotişga majbur sotuvçi 7 kun davomida tovar çiqarmagan",
+      нереальная_цена: "Majbur sotuvçi hajmning yarmidan köpini barça bitimlardan qimmat çiqargan",
+    } as Record<string, string>,
+    flagsHelpNote: "Belgi — tekşiriş uçun signal, qoidabuzarlik isboti emas.",
     methodTitle: "Qanday işlaydi",
     methodLead: "Birja bitimidan tuşunarli xulosagaça tört qadam.",
     steps: [

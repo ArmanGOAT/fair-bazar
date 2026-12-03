@@ -192,6 +192,17 @@ export function RegulatorView({ data }: { data: Item[] }) {
             ) : (
               <p className="mt-4 text-sm text-ok">{t.noFlags}</p>
             )}
+            <details className="mt-4 text-sm text-muted">
+              <summary className="cursor-pointer select-none">{t.flagsHelpTitle}</summary>
+              <ul className="mt-2 space-y-1">
+                {Object.entries(t.flagHelp).map(([code, text]) => (
+                  <li key={code}>
+                    <b className="text-ink">{t.flagNames[code]}</b> — {text}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2">{t.flagsHelpNote}</p>
+            </details>
             </>)}
           </section>
         </div>
