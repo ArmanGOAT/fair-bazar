@@ -10,14 +10,16 @@ import { Actions } from "@/components/Actions";
 import { STATUS_STYLE, StatusBadge } from "@/components/Status";
 import { Check, Cross, Info, ProductIcon, Sparkle } from "@/components/Icons";
 import { SourceBadge } from "@/components/SourceBadge";
+import { AgentInvestigate } from "@/components/AgentInvestigate";
 import { AskPanel } from "@/components/AskPanel";
 import { Panel, Segmented } from "@/components/ui";
 
 const PERIODS = ["26", "52", "104"] as const;
 type Period = (typeof PERIODS)[number];
 
-export function ProductView({ product, rows, card, source }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string }) {
+export function ProductView({ product, rows, card: initialCard, source }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string }) {
   const { lang, t } = useLang();
+  const [card, setCard] = useState<Card | null>(initialCard); // после ИИ-разбора автоматическая карточка заменяется
   const [period, setPeriod] = useState<Period>("52");
   const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
   const row = rows[rows.length - 1];
@@ -155,6 +157,7 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
                   </ul>
                 </>
               )}
+              {autoCard && source === "api" && <AgentInvestigate product={product} week={card.week} onCard={setCard} />}
               <p className="mt-4 flex gap-2 text-xs text-muted">
                 <Info className="w-4 h-4 shrink-0" /> {autoCard ? t.whyAuto : t.whyAi}
               </p>
