@@ -10,6 +10,7 @@ import { ArrowRight, Info } from "@/components/Icons";
 import { SourceBadge } from "@/components/SourceBadge";
 import { STATUS_STYLE } from "@/components/Status";
 import { Segmented } from "@/components/ui";
+import { TelegramLink } from "@/components/Telegram";
 
 type Series = { product: ProductId; rows: IndexRow[] };
 type StatusFilter = "all" | Status;
@@ -87,6 +88,9 @@ export function HomeView({ series, source }: { series: Series[]; source: string 
                 ) : null,
               )}
             </div>
+            <TelegramLink className="mt-6 inline-flex items-center gap-2 rounded-lg border border-navy px-4 py-2.5 text-sm font-semibold text-navy transition-colors hover:bg-navy-soft">
+              {t.tgSubscribe}
+            </TelegramLink>
           </div>
 
           {/* Как читать оценку: пороги совпадают с statusOf (src/lib/products.ts) */}

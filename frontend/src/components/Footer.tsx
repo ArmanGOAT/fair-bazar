@@ -2,6 +2,7 @@
 
 import { useLang } from "@/lib/i18n";
 import { Logo } from "./Icons";
+import { TelegramLink } from "./Telegram";
 
 export function Footer() {
   const { t } = useLang();
@@ -16,6 +17,7 @@ export function Footer() {
           <p>{t.footerSources}</p>
           <p>{t.disclaimer}</p>
           <p className="text-xs">{t.footerDemo}</p>
+          <TelegramLink className="inline-flex items-center gap-2 font-semibold text-navy hover:underline underline-offset-4 pt-1">{t.tgSubscribe}</TelegramLink>
         </div>
       </div>
     </footer>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useLang } from "@/lib/i18n";
 import { Logo } from "./Icons";
+import { TG_URL, TelegramIcon } from "./Telegram";
 
 export function Header() {
   const { lang, setLang, t } = useLang();
@@ -58,6 +59,19 @@ export function Header() {
               );
             })}
           </nav>
+
+          {TG_URL && (
+            <a
+              href={TG_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={t.tgChannel}
+              title={t.tgChannel}
+              className="hidden md:inline-flex h-9 w-9 items-center justify-center rounded-md text-muted hover:bg-black/5 hover:text-navy"
+            >
+              <TelegramIcon className="w-5 h-5" />
+            </a>
+          )}
 
           <div className="flex items-center rounded-md border border-line p-0.5 text-xs" role="group" aria-label="Язык / Til">
             {(["uz", "ru"] as const).map((l) => (
@@ -128,6 +142,17 @@ export function Header() {
               </Link>
             );
           })}
+          {TG_URL && (
+            <a
+              href={TG_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-2 px-3 py-3 rounded-md text-base font-semibold text-navy hover:bg-black/5"
+            >
+              <TelegramIcon className="w-5 h-5" />
+              {t.tgChannel}
+            </a>
+          )}
         </nav>
       )}
     </header>

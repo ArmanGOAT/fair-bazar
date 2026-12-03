@@ -3,22 +3,26 @@ import type { SVGProps } from "react";
 const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 export function Logo(props: SVGProps<SVGSVGElement>) {
-  // Знак проекта: белая лестница — «нормальная» цена; линия роста идёт над ней параллельно,
-  // а красный участок — цена ушла выше нормы. Тот же рисунок лежит в app/icon.svg (вкладка браузера).
+  // Знак проекта: белая лестница — «нормальная» цена; над ней плавная кривая роста,
+  // а её верхний участок красный — цена ушла выше нормы. Тот же рисунок лежит в app/icon.svg.
   return (
     <svg viewBox="0 0 40 40" aria-hidden {...props}>
+      <defs>
+        <linearGradient id="logo-line" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="32" y2="0">
+          <stop offset="0.55" stopColor="#fff" />
+          <stop offset="0.55" stopColor="#f04438" />
+        </linearGradient>
+      </defs>
       <rect width="40" height="40" rx="10" fill="#1f3a68" />
       <g fill="#fff">
-        <rect x="6" y="28.5" width="4.7" height="5.5" />
-        <rect x="10.67" y="25.9" width="4.7" height="8.1" />
-        <rect x="15.33" y="23.3" width="4.7" height="10.7" />
-        <rect x="20" y="20.7" width="4.7" height="13.3" />
-        <rect x="24.67" y="18.1" width="4.7" height="15.9" />
-        <rect x="29.33" y="15.5" width="4.67" height="18.5" />
+        <rect x="6" y="33" width="4.7" height="2" />
+        <rect x="10.67" y="29" width="4.7" height="6" />
+        <rect x="15.33" y="25" width="4.7" height="10" />
+        <rect x="20" y="21" width="4.7" height="14" />
+        <rect x="24.67" y="17" width="4.7" height="18" />
+        <rect x="29.33" y="13" width="4.67" height="22" />
       </g>
-      <path d="M6 24.5 L10.67 21.9 L15.33 19.3 L20 16.7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <path d="M20 16.7 L24.67 14.1 L29.33 11.5" fill="none" stroke="#f04438" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx="29.33" cy="11.5" r="2.2" fill="#f04438" />
+      <path d="M6 29.5 C16 27 24 8 32 6" fill="none" stroke="url(#logo-line)" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
