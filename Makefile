@@ -1,7 +1,7 @@
 # Fair Bazar — все команды проекта. Список: make help
 PY ?= .venv/bin/python
 
-.PHONY: help install daily quotes external weekly eval all repro api web snapshot test
+.PHONY: help install daily quotes external weekly eval all repro api web snapshot channel test
 
 help:  ## показать команды
 	@grep -E '^[a-z]+:.*## ' Makefile | sed -E 's/:.*## /\t— /'
@@ -39,6 +39,9 @@ web:  ## сайт на http://localhost:3000 (нужен frontend/.env.local, с
 
 snapshot:  ## снимок данных для сайта без API (нужен запущенный make api)
 	cd frontend && npm run snapshot
+
+channel:  ## пост в Telegram-канал с новыми ценами (после weekly; без токена только печатает)
+	$(PY) -m scripts.run_channel
 
 test:  ## тесты
 	$(PY) -m pytest -q
