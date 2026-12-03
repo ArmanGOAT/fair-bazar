@@ -13,9 +13,7 @@ logs/*.log
 
 # данные: сырые снимки и таблицы не храним в git
 data/raw/
-data/processed/*
-!data/processed/.gitkeep
+# таблицы данных храним в git (они маленькие), чтобы после git pull всё работало
+data/processed/* 2.*
 
-# скачанные курсы и мировые цены пересоздаются (python -m scripts.run_weekly)
-data/external/*
-!data/external/.gitkeep
+data/external/* 2.*

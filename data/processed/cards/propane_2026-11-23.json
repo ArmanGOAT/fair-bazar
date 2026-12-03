@@ -1,0 +1,101 @@
+{
+  "product": "propane",
+  "week": "2026-11-23",
+  "spike_date": "2026-11-29",
+  "verdict": "частично",
+  "causes": [
+    {
+      "kind": "потолок_цены",
+      "url": "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+      "date": "2026-01-12",
+      "quote": "Снижен предельный рост цены продажи сжиженного газа, введено ограничение начальной цены заявок импортёров и производителей.",
+      "explains_rise": false
+    }
+  ],
+  "dropped_causes": 1,
+  "news_review": [
+    {
+      "number": 1,
+      "about": "Пропан",
+      "category": "сообщение_о_росте_цены"
+    },
+    {
+      "number": 2,
+      "about": "Пропан",
+      "category": "сообщение_о_росте_цены"
+    },
+    {
+      "number": 3,
+      "about": "Пропан",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 4,
+      "about": "Топливо (Кыргызстан)",
+      "category": "честная_причина"
+    },
+    {
+      "number": 5,
+      "about": "Сжиженный газ",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 6,
+      "about": "Сжиженный газ",
+      "category": "честная_причина"
+    },
+    {
+      "number": 7,
+      "about": "Мука",
+      "category": "нарушение_или_проверка"
+    },
+    {
+      "number": 8,
+      "about": "Биржевые торги",
+      "category": "нарушение_или_проверка"
+    }
+  ],
+  "behavior_signs": [
+    "Отсутствие заявок продавцов за последние дни",
+    "Отсутствие сводки биржи за текущую неделю"
+  ],
+  "missing_data": [
+    "Заявки продавцов",
+    "Сводка биржи за текущую неделю"
+  ],
+  "explanation": "Цена пропана на UZEX на неделе 2026-11-23 достигла 11.6 млн сум/т, превысив установленный нормативный коридор в 11.41 млн сум/т. Необъяснённая часть цены составила 1.6%, что указывает на факторы, не связанные с базовой ценой.  Мировая цена с доставкой снизилась на 13.0%, а курс доллара вырос на 1.4%, что частично компенсирует снижение мировой цены.  Рост цены, вероятно, связан с введением потолка цен на сжиженный газ, о чём сообщалось 12 января 2026 года.  Проверка признает, что рост цены частично объясняется внешними факторами и мерами регулирования.",
+  "explanation_uz": "Propanning UZEX bozori narxini 2026-yil 23-noyabr haftasida 11.6 mln so'm/tonna darajasiga yetdi, bu esa 11.41 mln so'm/tonna bo'lgan belgilangan me'yoriy diapazonga ortiqcha bo'ldi. Narxning tushuntirib bo'lmaydigan qismi 1.6% ni tashkil etdi, bu esa asosiy narx bilan bog'liq bo'lmagan omillarga ishora qiladi. Dunyo bozori yetkazib berish narxi 13.0% ga kamaydi, AQSh dollarining kursi esa 1.4% ga oshdi, bu esa dunyo bozori narxining pasayishini qisman qoplaydi. Narxning oshishi, ehtimol, 2026-yil 12-yanvar kuni e'lon qilingan suyuqlashtirilgan gaz narxini cheklash choraligining ta'siridan kelib chiqqan. Tekshirish narxning oshishi tashqi omillar va tartibga solish choralarining qisman ta'siridan kelib chiqqanligini tan oladi.",
+  "news_found": [
+    "https://kun.uz/en/news/2026/04/07/competition-committee-suspends-29-firms-from-commodity-exchange-over-flour-sales-violations",
+    "https://www.spot.uz/ru/2025/03/25/prices-monitoring/",
+    "https://www.spot.uz/ru/2026/01/11/propane-comment/",
+    "https://www.spot.uz/ru/2026/01/12/propane-limit/",
+    "https://www.spot.uz/ru/2026/03/30/propane/",
+    "https://www.spot.uz/ru/2026/09/21/propane/",
+    "https://www.spot.uz/ru/2026/11/02/liquefied-gas/",
+    "https://www.spot.uz/ru/tag/бензин/"
+  ],
+  "facts": {
+    "цена": {
+      "цена, млн сум/т": 11.6,
+      "норма (верх коридора), млн сум/т": 11.41,
+      "необъяснённая часть цены (индекс)": "1.6%",
+      "индекс неделей раньше": "0.0%",
+      "метод нормы": "baseline"
+    },
+    "причины в данных": {
+      "мировая цена с доставкой за 4 недели": "-13.0%",
+      "курс доллара за 4 недели": "+1.4%",
+      "запрет экспорта у соседей (по данным)": "нет"
+    },
+    "рынок": {
+      "ошибка": "нет сводки биржи за эту неделю"
+    },
+    "продавцы": {
+      "ошибка": "нет заявок продавцов за эти дни"
+    }
+  },
+  "model": "gemma3:12b",
+  "prompt_version": "v4-ollama",
+  "created_at": "2026-12-03T10:53:23"
+}

@@ -14,11 +14,11 @@ stages:
       - data/raw/deals: {persist: true}
       - data/raw/bargains: {persist: true}
       - data/raw/daily: {persist: true}
-      - data/processed/weekly_quotes.parquet
-      - data/processed/deals.parquet
-      - data/processed/sheet.parquet
-      - data/processed/lots.parquet
-      - data/processed/lots_preferential.parquet
+      - data/processed/weekly_quotes.parquet: {cache: false}
+      - data/processed/deals.parquet: {cache: false}
+      - data/processed/sheet.parquet: {cache: false}
+      - data/processed/lots.parquet: {cache: false}
+      - data/processed/lots_preferential.parquet: {cache: false}
 
   external:  # курсы ЦБ, мировые цены, погода, сводки биржи: докачивает новое
     cmd: python -m scripts.run_external
@@ -29,11 +29,11 @@ stages:
       - src/pipelines/weather.py
       - src/pipelines/digests.py
     outs:
-      - data/external/fx.csv: {persist: true}
-      - data/external/world_prices.csv
-      - data/external/weather.csv
+      - data/external/fx.csv: {persist: true, cache: false}
+      - data/external/world_prices.csv: {cache: false}
+      - data/external/weather.csv: {cache: false}
       - data/raw/digests: {persist: true}
-      - data/processed/weekly_digests.parquet
+      - data/processed/weekly_digests.parquet: {cache: false}
 
   weekly:  # признаки -> нормальная цена -> аномалии -> тревоги
     cmd: python -m scripts.run_weekly --no-download
@@ -51,12 +51,12 @@ stages:
       - data/external/world_prices.csv
       - data/external/weather.csv
     outs:
-      - data/processed/weekly.parquet
-      - data/processed/index_table.parquet
-      - data/processed/seller_features.parquet
-      - data/processed/seller_shares.parquet
-      - data/processed/seller_flags.parquet
-      - data/processed/effective_supply.parquet
+      - data/processed/weekly.parquet: {cache: false}
+      - data/processed/index_table.parquet: {cache: false}
+      - data/processed/seller_features.parquet: {cache: false}
+      - data/processed/seller_shares.parquet: {cache: false}
+      - data/processed/seller_flags.parquet: {cache: false}
+      - data/processed/effective_supply.parquet: {cache: false}
 
   evaluate:  # проверка моделей против бейзлайнов
     cmd: python -m scripts.run_evaluate
