@@ -104,7 +104,9 @@ fair-bazar/
 
 ## 5. Быстрый старт
 
-Нужны Python 3.10+, Node.js 20+ и `make`. Все команды — в `Makefile` (`make help` покажет список).
+**Пошаговая установка для Windows и macOS / Linux, Telegram-канал и демо с публичной ссылкой — [docs/setup.md](docs/setup.md).**
+
+Нужны Python 3.11–3.12, Node.js 20+ и `make`. Все команды — в `Makefile` (`make help` покажет список).
 
 ```bash
 make install     # Python-окружение .venv + пакеты сайта
@@ -122,11 +124,12 @@ make web         # сайт: http://localhost:3000 (сначала: cp frontend/
 | `make weekly` | признаки → нормальная цена → аномалии → тревоги | после `external` |
 | `make eval` | проверка моделей против бейзлайнов → `reports/SUMMARY.md` | после изменений в моделях |
 | `make repro` | весь цикл через DVC: пересчитывает только изменившееся | вместо `make all` |
+| `make channel` | пост в Telegram-канал с ценами новой недели ([docs/setup.md](docs/setup.md#6-telegram-канал)) | после `weekly` |
 | `make snapshot` | снимок данных для сайта без API (нужен запущенный `make api`) | перед питчем |
 
 **Весь сбор и расчёт работают без LLM**: таблицы биржи разбираются `pandas.read_html`, продавец и товар —
 правилами (кавычки, форма компании, запятая; кириллица ↔ латиница). LLM нужна только для объяснения тревоги:
-`export ANTHROPIC_API_KEY=...`, затем `.venv/bin/python -m scripts.run_weekly --explain` (платно, по желанию).
+локальная Ollama (`gemma3:12b`, `bge-m3`), см. [docs/setup.md](docs/setup.md#8-ии-ollama-по-желанию).
 
 ### DVC: цепочка и версии данных
 
