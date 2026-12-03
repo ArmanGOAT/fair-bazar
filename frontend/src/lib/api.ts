@@ -38,8 +38,16 @@ export async function dataSource(): Promise<"api" | string> {
 }
 
 export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow[]> {
-  if (!(await apiAlive())) return snapshot.index[product].slice(-weeks);
-  return get<IndexRow[]>(`/index/${product}?weeks=${weeks}`);
+  const fromSnapshot = snapshot.index[product].slice(-weeks);
+  if (!(await apiAlive())) return fromSnapshot;
+  try {
+    const rows = await get<IndexRow[]>(`/index/${product}?weeks=${weeks}`);
+    // Пустой ответ бывает, если локальные таблицы API собраны до появления товара
+    // (data/processed не в git — пересобрать: make weekly). Не падаем, берём снимок.
+    return rows.length ? rows : fromSnapshot;
+  } catch {
+    return fromSnapshot;
+  }
 }
 
 export async function getCard(product: ProductId, week: string): Promise<Card | null> {
@@ -47,7 +55,9 @@ export async function getCard(product: ProductId, week: string): Promise<Card | 
   try {
     return await get<Card>(`/cards/${product}/${week}`);
   } catch {
-    return null; // нет данных за неделю
+    // У API нет данных за неделю — берём карточку из снимка, если она про ту же неделю
+    const saved = snapshot.cards[product];
+    return saved?.week === week ? saved : null;
   }
 }
 

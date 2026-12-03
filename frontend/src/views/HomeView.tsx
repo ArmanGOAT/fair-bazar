@@ -7,6 +7,7 @@ import { statusOf } from "@/lib/products";
 import { TrafficCard } from "@/components/TrafficCard";
 import { ArrowRight, Info } from "@/components/Icons";
 import { SourceBadge } from "@/components/SourceBadge";
+import { STATUS_STYLE } from "@/components/Status";
 
 export function HomeView({ items, source }: { items: { product: ProductId; row: IndexRow }[]; source: string }) {
   const { lang, t } = useLang();
@@ -17,7 +18,8 @@ export function HomeView({ items, source }: { items: { product: ProductId; row: 
   return (
     <>
       <section className="bg-surface border-b border-line">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+        <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14 grid gap-8 lg:grid-cols-[1fr_340px] lg:items-center">
+          <div>
           <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
             <span>
               {t.heroWeek} <b className="text-ink">{week && fmtDate(week, lang)}</b>
@@ -37,6 +39,23 @@ export function HomeView({ items, source }: { items: { product: ProductId; row: 
               ) : null,
             )}
           </div>
+          </div>
+
+          {/* Как читать оценку: пороги совпадают с statusOf (src/lib/products.ts) */}
+          <aside className="rounded-xl border border-line bg-page p-5">
+            <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">{t.legendTitle}</h2>
+            <ul className="mt-3 space-y-3">
+              {(["green", "yellow", "red"] as const).map((st) => (
+                <li key={st} className="flex gap-3">
+                  <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${STATUS_STYLE[st].dot}`} />
+                  <div className="text-sm leading-snug">
+                    <b className={STATUS_STYLE[st].text}>{{ green: t.green, yellow: t.yellow, red: t.red }[st]}</b>
+                    <span className="text-muted"> — {t.legend[st]}</span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </aside>
         </div>
       </section>
 

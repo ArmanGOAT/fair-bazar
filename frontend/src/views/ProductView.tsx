@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Card, IndexRow, ProductId } from "@/lib/types";
 import { familyOverpay, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
@@ -9,18 +10,15 @@ import { Actions } from "@/components/Actions";
 import { STATUS_STYLE, StatusBadge } from "@/components/Status";
 import { Check, Cross, Info, ProductIcon, Sparkle } from "@/components/Icons";
 import { SourceBadge } from "@/components/SourceBadge";
+import { AskPanel } from "@/components/AskPanel";
+import { Panel, Segmented } from "@/components/ui";
 
-function Panel({ title, children, className = "" }: { title?: string; children: React.ReactNode; className?: string }) {
-  return (
-    <section className={`rounded-xl border border-line bg-surface p-5 sm:p-6 ${className}`}>
-      {title && <h2 className="text-lg font-semibold mb-4">{title}</h2>}
-      {children}
-    </section>
-  );
-}
+const PERIODS = ["26", "52", "104"] as const;
+type Period = (typeof PERIODS)[number];
 
 export function ProductView({ product, rows, card, source }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string }) {
   const { lang, t } = useLang();
+  const [period, setPeriod] = useState<Period>("52");
   const row = rows[rows.length - 1];
   const status = statusOf(row);
   const s = STATUS_STYLE[status];
@@ -28,6 +26,8 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
   const name = lang === "ru" ? p.shortRu : p.shortUz;
   const verdict = { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[status](name);
   const [lo, hi] = familyOverpay(row, product);
+  // Торгов не было больше 5 недель (мука — с 08.2025): честно предупреждаем, что цифры старые
+  const stale = Date.now() - Date.parse(row.week) > 35 * 864e5;
   // Карточка без ИИ-агента: API собирает её из данных (src/api/main.py, _auto_card). Узбекского текста API
   // пока не отдаёт — для таких карточек собираем его здесь из тех же чисел.
   const autoCard = !!card && card.explanation_ru.includes("автоматический расчёт");
@@ -57,6 +57,11 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
             {t.nowPrice} <b>{fmtMln(row.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(row.high, t)}</b>
           </p>
         </div>
+        {stale && (
+          <p className="mt-4 flex max-w-2xl gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
+            <Info className="h-4 w-4 shrink-0 translate-y-0.5" /> {t.noTradesNote}
+          </p>
+        )}
         <div className="mt-6 max-w-2xl">
           <div className="text-sm font-medium text-muted mb-2">{t.priceSplit}</div>
           <PriceSplitBar index={row.art_index} />
@@ -65,8 +70,15 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
 
       <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
         <div className="space-y-6 min-w-0">
-          <Panel title={t.chartTitle}>
-            <PriceChart rows={rows} />
+          <Panel
+            title={t.chartTitle}
+            action={rows.length > 26 && (
+              <Segmented label={t.periodLabel} value={period} onChange={setPeriod}
+                options={PERIODS.filter((w, i) => i === 0 || rows.length > Number(PERIODS[i - 1]))
+                  .map((w) => ({ value: w, label: t.periods[w] }))} />
+            )}
+          >
+            <PriceChart rows={rows.slice(-Number(period))} />
           </Panel>
 
           {/* Почему */}
@@ -95,18 +107,36 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
                   </li>
                 ))}
               </ul>
+              {card.sources.length > 0 && (
+                <>
+                  <h3 className="mt-6 text-sm font-semibold text-muted uppercase tracking-wide">{t.sourcesTitle}</h3>
+                  <ul className="mt-2 space-y-2 text-sm">
+                    {card.sources.map((src) => (
+                      <li key={src.url + src.title} className="border-l-2 border-line pl-3">
+                        <a href={src.url} target="_blank" rel="noopener noreferrer"
+                          className="font-medium text-navy underline-offset-4 hover:underline">{src.title}</a>
+                        <span className="ml-2 text-xs text-muted num">{fmtShortDate(src.date)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
               <p className="mt-4 flex gap-2 text-xs text-muted">
                 <Info className="w-4 h-4 shrink-0" /> {autoCard ? t.whyAuto : t.whyAi}
               </p>
             </Panel>
           )}
+
+          <Panel title={<span className="inline-flex items-center gap-2"><Sparkle className="h-5 w-5 text-navy" />{t.askTitle}</span>}>
+            <AskPanel product={product} apiAvailable={source === "api"} />
+          </Panel>
         </div>
 
         <aside className="space-y-6">
           {/* Что мне делать */}
           <Panel>
             <div className="text-sm text-muted">{t.family}</div>
-            {hi > 0 ? (
+            {status !== "green" && hi > 0 ? (
               <>
                 <div className={`mt-1 text-3xl font-bold num ${s.text}`}>
                   {fmtSum(lo, lang)}–{fmtSum(hi, lang)} <span className="text-lg font-semibold">{t.sum}</span>
@@ -114,7 +144,7 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
                 <div className="mt-1 text-sm text-muted">{t.familyNote}</div>
               </>
             ) : (
-              <div className="mt-1 text-2xl font-bold text-ok">{t.familyNone}</div>
+              <div className="mt-1 text-xl font-bold text-ok">{t.familyNormal}</div>
             )}
           </Panel>
 
@@ -153,9 +183,6 @@ export function ProductView({ product, rows, card, source }: { product: ProductI
         </aside>
       </div>
 
-      <p className="flex gap-2 text-sm text-muted">
-        <Info className="w-5 h-5 shrink-0 text-navy" /> {t.disclaimer}
-      </p>
     </div>
   );
 }

@@ -12,8 +12,9 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!PRODUCT_IDS.includes(id as ProductId)) notFound();
   const product = id as ProductId;
-  const rows = await getIndex(product);
+  const rows = await getIndex(product, 104);
   const latest = rows[rows.length - 1];
+  if (!latest) notFound(); // по товару нет данных ни в API, ни в снимке
   const card = await getCard(product, latest.week);
   return <ProductView product={product} rows={rows} card={card} source={await dataSource()} />;
 }

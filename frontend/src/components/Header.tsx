@@ -1,75 +1,107 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLang } from "@/lib/i18n";
-import { PRODUCT_IDS, PRODUCTS } from "@/lib/products";
 import { Logo } from "./Icons";
 
 export function Header() {
   const { lang, setLang, t } = useLang();
   const path = usePathname();
+  const [open, setOpen] = useState(false);
 
   const links = [
     { href: "/", label: t.navHome },
-    ...PRODUCT_IDS.map((id) => ({
-      href: `/product/${id}`,
-      label: lang === "ru" ? PRODUCTS[id].shortRu : PRODUCTS[id].shortUz,
-    })),
     { href: "/method", label: t.navMethod },
     { href: "/regulator", label: t.navRegulator },
   ];
 
+  const isActive = (href: string) => (href === "/" ? path === "/" : path.startsWith(href));
+
   return (
-    <header className="bg-surface border-b border-line">
-      <div className="bg-navy-dark text-white/85 text-xs">
-        <div className="mx-auto max-w-6xl px-4 h-8 flex items-center justify-between gap-4">
-          <span className="truncate">{t.topbar}</span>
-          <div className="flex items-center gap-1" role="group" aria-label="Язык / Til">
+    <header className="sticky top-0 z-40 bg-surface/95 backdrop-blur border-b border-line">
+      <div className="mx-auto max-w-6xl h-16 px-4 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0" onClick={() => setOpen(false)}>
+          <Logo className="w-9 h-9 shrink-0" />
+          <span className="font-bold text-lg tracking-tight text-ink truncate">{t.siteName}</span>
+        </Link>
+
+        <div className="flex items-center gap-2 sm:gap-6">
+          <nav aria-label="Основное меню" className="hidden md:flex items-center gap-1">
+            {links.map((l) => {
+              const active = isActive(l.href);
+              return (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  aria-current={active ? "page" : undefined}
+                  className={`px-3 py-2 rounded-md text-sm whitespace-nowrap transition-colors ${
+                    active ? "bg-navy/10 text-navy font-semibold" : "text-muted hover:text-ink hover:bg-black/5"
+                  }`}
+                >
+                  {l.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center rounded-md border border-line p-0.5 text-xs" role="group" aria-label="Язык / Til">
             {(["uz", "ru"] as const).map((l) => (
               <button
                 key={l}
                 onClick={() => setLang(l)}
                 aria-pressed={lang === l}
-                className={`px-2 py-0.5 rounded transition-colors ${
-                  lang === l ? "bg-white text-navy-dark font-semibold" : "hover:bg-white/10"
+                className={`px-2.5 py-1 rounded transition-colors ${
+                  lang === l ? "bg-navy text-white font-semibold" : "text-muted hover:text-ink"
                 }`}
               >
                 {l === "uz" ? "Ўзбекча" : "Русский"}
               </button>
             ))}
           </div>
+
+          <button
+            type="button"
+            onClick={() => setOpen((v) => !v)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            aria-label={open ? "Закрыть меню" : "Открыть меню"}
+            className="md:hidden p-2 rounded-md text-ink hover:bg-black/5"
+          >
+            {open ? (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            ) : (
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+                <path d="M4 7h16M4 12h16M4 17h16" />
+              </svg>
+            )}
+          </button>
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 py-4 flex items-center gap-3">
-        <Link href="/" className="flex items-center gap-3 min-w-0">
-          <Logo className="w-10 h-10 shrink-0" />
-          <div className="min-w-0">
-            <div className="font-bold text-lg leading-tight tracking-tight text-ink">{t.siteName}</div>
-            <div className="text-xs text-muted truncate">{t.siteTagline}</div>
-          </div>
-        </Link>
-      </div>
-
-      <nav className="border-t border-line">
-        <div className="mx-auto max-w-6xl px-2 flex overflow-x-auto">
+      {open && (
+        <nav id="mobile-menu" aria-label="Мобильное меню" className="md:hidden border-t border-line bg-surface px-4 py-2">
           {links.map((l) => {
-            const active = l.href === "/" ? path === "/" : path.startsWith(l.href);
+            const active = isActive(l.href);
             return (
               <Link
                 key={l.href}
                 href={l.href}
-                className={`px-3 py-3 text-sm whitespace-nowrap border-b-2 transition-colors ${
-                  active ? "border-navy text-navy font-semibold" : "border-transparent text-muted hover:text-ink"
+                aria-current={active ? "page" : undefined}
+                onClick={() => setOpen(false)}
+                className={`block px-3 py-3 rounded-md text-base ${
+                  active ? "bg-navy/10 text-navy font-semibold" : "text-ink hover:bg-black/5"
                 }`}
               >
                 {l.label}
               </Link>
             );
           })}
-        </div>
-      </nav>
+        </nav>
+      )}
     </header>
   );
 }

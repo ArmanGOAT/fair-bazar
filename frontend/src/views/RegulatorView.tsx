@@ -74,7 +74,9 @@ export function RegulatorView({ data }: { data: Item[] }) {
 
   if (!authed) return <Gate onOk={() => setAuthed(true)} />;
 
-  const item = data.find((d) => d.product === active)!;
+  // Выбранного товара может не быть (пропущен без данных) — берём первый доступный
+  const item = data.find((d) => d.product === active) ?? data[0];
+  if (!item) return <p className="mx-auto max-w-6xl px-4 py-16 text-muted">{t.noData}</p>;
   const { row, sellers, card } = item;
   const status = statusOf(row);
   const flagsBySeller = new Map<string, typeof sellers.flags>();
@@ -213,8 +215,9 @@ export function RegulatorView({ data }: { data: Item[] }) {
             <h3 className="mt-5 text-sm font-semibold">{t.sources}</h3>
             <ul className="mt-2 space-y-2 text-sm">
               {card.sources.map((src) => (
-                <li key={src.title} className="border-l-2 border-line pl-3">
-                  <div>{src.title}</div>
+                <li key={src.url + src.title} className="border-l-2 border-line pl-3">
+                  <a href={src.url} target="_blank" rel="noopener noreferrer"
+                    className="text-navy underline-offset-4 hover:underline">{src.title}</a>
                   <div className="text-xs text-muted num">{fmtShortDate(src.date)}</div>
                 </li>
               ))}
