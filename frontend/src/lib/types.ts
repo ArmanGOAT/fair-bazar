@@ -1,7 +1,10 @@
 // Типы повторяют ответы FastAPI (src/api/main.py) и контракт данных из README.
 // Если бэкенд поменяет поля — править здесь и в src/lib/api.ts.
 
-export type ProductId = "propane" | "ai92" | "flour" | "wheat" | "sugar";
+/** Настоящие товары биржи и демо-макеты (demo_*): их цифры выдуманы, см. src/lib/demo.ts. */
+export type ProductId =
+  | "propane" | "ai92" | "flour" | "wheat" | "sugar"
+  | "demo_rice" | "demo_oil" | "demo_meat" | "demo_milk" | "demo_potato" | "demo_eggs";
 
 /** Одна строка /index/{product} (таблица processed/index_table). Цены — сум за тонну. */
 export interface IndexRow {

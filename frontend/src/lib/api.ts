@@ -4,6 +4,8 @@
 // Так сайт после `git clone` показывает те же реальные цифры, что и у команды, без Python и API.
 import snapshotJson from "@/data/snapshot.json";
 import type { Card, IndexRow, ProductId, SellersResponse } from "./types";
+import { getDemoRows } from "./demo";
+import { isDemo } from "./products";
 
 type Snapshot = {
   generated_at: string;
@@ -37,7 +39,12 @@ export async function dataSource(): Promise<"api" | string> {
   return (await apiAlive()) ? "api" : snapshot.generated_at;
 }
 
+// Последняя неделя реальных данных: от неё считаем демо-ряды, чтобы они заканчивались там же.
+const lastRealWeek = snapshot.index.propane.at(-1)?.week ?? "2026-11-23";
+
 export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow[]> {
+  // Демо-макеты не идут в API и не смешиваются с биржевыми данными
+  if (isDemo(product)) return getDemoRows(product, 104, lastRealWeek).slice(-weeks);
   const fromSnapshot = snapshot.index[product].slice(-weeks);
   if (!(await apiAlive())) return fromSnapshot;
   try {
@@ -51,6 +58,8 @@ export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow
 }
 
 export async function getCard(product: ProductId, week: string): Promise<Card | null> {
+  // У демо нет карточек ИИ-агента: объяснение для выдуманного товара было бы обманом
+  if (isDemo(product)) return null;
   if (!(await apiAlive())) return snapshot.cards[product];
   try {
     return await get<Card>(`/cards/${product}/${week}`);
@@ -62,6 +71,7 @@ export async function getCard(product: ProductId, week: string): Promise<Card | 
 }
 
 export async function getSellers(product: ProductId): Promise<SellersResponse> {
+  if (isDemo(product)) return { shares: [], flags: [] };
   if (!(await apiAlive())) return snapshot.sellers[product];
   try {
     return await get<SellersResponse>(`/sellers/${product}`);

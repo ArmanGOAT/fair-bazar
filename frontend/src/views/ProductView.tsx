@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import type { Card, IndexRow, ProductId } from "@/lib/types";
-import { familyOverpay, PRODUCTS, statusOf } from "@/lib/products";
+import { familyOverpay, isDemo, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
 import { PriceChart } from "@/components/PriceChart";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
@@ -21,12 +21,22 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
   const { lang, t } = useLang();
   const [card, setCard] = useState<Card | null>(initialCard); // после ИИ-разбора автоматическая карточка заменяется
   const [period, setPeriod] = useState<Period>("52");
+  const [selectedWeek, setSelectedWeek] = useState<string | null>(null);
   const row = rows[rows.length - 1];
   const status = statusOf(row);
   const s = STATUS_STYLE[status];
   const p = PRODUCTS[product];
+  const demo = isDemo(product);
   const name = lang === "ru" ? p.shortRu : p.shortUz;
-  const verdict = { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[status](name);
+  // Блок с инфой показывает выбранную на графике неделю; по умолчанию — последнюю
+  const shown = rows.find((r) => r.week === selectedWeek) ?? row;
+  const isLatest = shown === row;
+  const shownStatus = statusOf(shown);
+  const vs = STATUS_STYLE[shownStatus];
+  const shownIdx = rows.indexOf(shown);
+  const prevRow = shownIdx > 0 ? rows[shownIdx - 1] : null;
+  const trend = prevRow ? (shown.price - prevRow.price) / prevRow.price : null;
+  const verdict = { red: t.verdictRed, yellow: t.verdictYellow, green: t.verdictGreen }[shownStatus](name);
   const [lo, hi] = familyOverpay(row, product);
   // Торгов не было больше 5 недель (мука — с 08.2025): честно предупреждаем, что цифры старые
   const stale = Date.now() - Date.parse(row.week) > 35 * 864e5;
@@ -41,32 +51,56 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
+      {demo && (
+        <p className="flex gap-2 rounded-lg border border-dashed border-muted bg-surface px-4 py-3 text-sm text-muted">
+          <Info className="h-4 w-4 shrink-0 translate-y-0.5" /> {t.demoBanner}
+        </p>
+      )}
+
       {/* Вердикт: что случилось */}
-      <section className={`rounded-xl border border-line border-l-[6px] ${s.left} bg-surface p-5 sm:p-7`}>
+      <section className={`rounded-xl border border-line border-l-[6px] ${vs.left} bg-surface p-5 sm:p-7`}>
         <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
           <span className="inline-flex items-center gap-2">
             <ProductIcon name={p.icon} className="w-4 h-4 text-navy" />
             {lang === "ru" ? p.ru : p.uz}
           </span>
           <span>·</span>
-          <span>{t.heroWeek} {fmtDate(row.week, lang)}</span>
+          <span>{t.heroWeek} {fmtDate(shown.week, lang)}</span>
           <SourceBadge source={source} />
         </div>
         <div className="mt-4">
-          <StatusBadge status={status} />
-          <h1 className={`mt-2 text-3xl sm:text-4xl font-bold tracking-tight ${s.text}`}>{verdict}</h1>
+          <StatusBadge status={shownStatus} />
+          <h1 className={`mt-2 text-3xl sm:text-4xl font-bold tracking-tight ${vs.text}`}>{verdict}</h1>
           <p className="mt-2 text-lg text-ink num">
-            {t.nowPrice} <b>{fmtMln(row.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(row.high, t)}</b>
+            {isLatest ? t.nowPrice : t.price} <b>{fmtMln(shown.price, t)}</b> {t.perTon} · {t.normUpTo} <b>{fmtMln(shown.high, t)}</b>
           </p>
+          {trend !== null && (
+            <p className="mt-1 text-sm text-muted num">
+              {t.trendVsPrev}:{" "}
+              <b className={trend > 0 ? "text-bad" : trend < 0 ? "text-ok" : "text-ink"}>
+                {trend > 0 ? "▲ +" : trend < 0 ? "▼ " : "■ "}
+                {(trend * 100).toFixed(1).replace(".", ",")}%
+              </b>
+            </p>
+          )}
+          {!isLatest && (
+            <button
+              type="button"
+              onClick={() => setSelectedWeek(null)}
+              className="mt-3 text-sm font-semibold text-navy underline-offset-4 hover:underline"
+            >
+              {t.showLatest}
+            </button>
+          )}
         </div>
-        {stale && (
+        {stale && isLatest && (
           <p className="mt-4 flex max-w-2xl gap-2 rounded-lg bg-warn-soft px-3 py-2 text-sm text-warn">
             <Info className="h-4 w-4 shrink-0 translate-y-0.5" /> {t.noTradesNote}
           </p>
         )}
         <div className="mt-6 max-w-2xl">
           <div className="text-sm font-medium text-muted mb-2">{t.priceSplit}</div>
-          <PriceSplitBar index={row.art_index} />
+          <PriceSplitBar index={shown.art_index} />
         </div>
       </section>
 
@@ -80,7 +114,7 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
                   .map((w) => ({ value: w, label: t.periods[w] }))} />
             )}
           >
-            <PriceChart rows={rows.slice(-Number(period))} />
+            <PriceChart rows={rows.slice(-Number(period))} selected={selectedWeek} onSelect={setSelectedWeek} />
           </Panel>
 
           {/* Почему */}
@@ -130,9 +164,11 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
             </Panel>
           )}
 
-          <Panel title={<span className="inline-flex items-center gap-2"><Sparkle className="h-5 w-5 text-navy" />{t.askTitle}</span>}>
-            <AskPanel product={product} apiAvailable={source === "api"} />
-          </Panel>
+          {!demo && (
+            <Panel title={<span className="inline-flex items-center gap-2"><Sparkle className="h-5 w-5 text-navy" />{t.askTitle}</span>}>
+              <AskPanel product={product} apiAvailable={source === "api"} />
+            </Panel>
+          )}
         </div>
 
         <aside className="space-y-6">
@@ -149,10 +185,6 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
             ) : (
               <div className="mt-1 text-xl font-bold text-ok">{t.familyNormal}</div>
             )}
-          </Panel>
-
-          <Panel title={t.whatToDo}>
-            <Actions product={product} row={row} />
           </Panel>
 
           <Panel title={t.history}>
@@ -183,6 +215,12 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
             </table>
             <div className="mt-2 text-xs text-muted">{t.mln} {t.sum}/т</div>
           </Panel>
+
+          {!demo && (
+            <Panel title={t.whatToDo}>
+              <Actions product={product} row={row} />
+            </Panel>
+          )}
         </aside>
       </div>
 

@@ -3,14 +3,14 @@ import type { SVGProps } from "react";
 const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 export function Logo(props: SVGProps<SVGSVGElement>) {
-  // Весы в квадрате — собственный знак проекта (не государственная символика).
+  // Знак проекта: полоса — коридор «нормальной» цены, линия цены выходит из неё,
+  // красная точка — цена ушла выше нормы. Тот же рисунок лежит в app/icon.svg (вкладка браузера).
   return (
     <svg viewBox="0 0 40 40" aria-hidden {...props}>
-      <rect width="40" height="40" rx="8" fill="var(--color-navy)" />
-      <g stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M20 9v22M13 31h14M11 14h18" />
-        <path d="M11 14l-4 8a4 4 0 0 0 8 0zM29 14l-4 8a4 4 0 0 0 8 0z" />
-      </g>
+      <rect width="40" height="40" rx="9" fill="#1f3a68" />
+      <rect x="6" y="17" width="28" height="9" rx="1.5" fill="#fff" opacity="0.16" />
+      <path d="M6 24 L13 22 L19 23.5 L25 19 L30 16 L34 9" fill="none" stroke="#fff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="34" cy="9" r="2.6" fill="#f04438" />
     </svg>
   );
 }
