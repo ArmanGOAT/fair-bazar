@@ -3,7 +3,7 @@
 // 2) иначе — снимок реальных данных src/data/snapshot.json (лежит в git, обновляется `npm run snapshot`).
 // Так сайт после `git clone` показывает те же реальные цифры, что и у команды, без Python и API.
 import snapshotJson from "@/data/snapshot.json";
-import type { Card, IndexRow, ProductId, SellersResponse } from "./types";
+import type { Breakdown, Card, IndexRow, ProductId, SellersResponse } from "./types";
 import { getDemoRows } from "./demo";
 import { isDemo } from "./products";
 
@@ -77,5 +77,15 @@ export async function getSellers(product: ProductId): Promise<SellersResponse> {
     return await get<SellersResponse>(`/sellers/${product}`);
   } catch {
     return { shares: [], flags: [] };
+  }
+}
+
+/** «Из чего сложилась цена». Есть только у живого API; нет API или данных — null (блок скрывается). */
+export async function getBreakdown(product: ProductId, week?: string): Promise<Breakdown | null> {
+  if (!(await apiAlive())) return null;
+  try {
+    return await get<Breakdown>(`/breakdown/${product}${week ? `?week=${week}` : ""}`);
+  } catch {
+    return null;
   }
 }

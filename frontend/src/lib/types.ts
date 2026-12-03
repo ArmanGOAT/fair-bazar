@@ -80,3 +80,16 @@ export interface AskResponse {
   answer: string;
   mode: "llm" | "auto";
 }
+
+/** Ответ /breakdown/{product}: из чего сложилась цена, сум за тонну. */
+export interface Breakdown {
+  mid: number;
+  product: ProductId;
+  week: string;
+  price: number;
+  high: number;
+  parity: number;
+  unexplained: number;
+  steps: { key: "world" | "transport" | "taxes" | "market" | "band" | "unexplained"; value: number }[];
+  price_below_norm: boolean;
+}

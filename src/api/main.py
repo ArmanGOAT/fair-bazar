@@ -61,6 +61,50 @@ def index(product: str, weeks: int = 52):
     return _records(rows)
 
 
+@app.get("/breakdown/{product}")
+def breakdown(product: str, week: str | None = None):
+    """«Из чего сложилась цена»: мировая цена -> доставка -> налоги -> наценка рынка -> непонятная часть.
+    Всё в сумах за тонну; шаги складываются в цену (если цена не ниже верха нормы)."""
+    _check_product(product)
+    index_table = load_table("index_table")
+    rows = index_table[index_table["product"] == product]
+    if week is None:
+        if rows.empty:
+            raise HTTPException(404, "Нет данных по товару")
+        stamp = rows["week"].max()
+    else:
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", week):
+            raise HTTPException(404, "Неделя должна быть в формате YYYY-MM-DD")
+        stamp = pd.Timestamp(week)
+    row = rows[rows["week"] == stamp]
+    weekly = load_table("weekly")
+    features = weekly[(weekly["product"] == product) & (weekly["week"] == stamp)]
+    if row.empty or features.empty:
+        raise HTTPException(404, "Нет данных за эту неделю")
+    row, features = row.iloc[0], features.iloc[0]
+
+    price, high, parity = float(row["price"]), float(row["high"]), float(features["parity"])
+    mid = float(row["mid"])
+    world = float(features["world_price_usd"]) * float(features["usd_uzs"])
+    transport = float(features["transport_usd"]) * float(features["usd_uzs"])
+    if any(pd.isna(v) for v in (price, mid, high, parity, world, transport)):
+        raise HTTPException(404, "Нет данных за эту неделю")
+    unexplained = max(0.0, price - high)
+    return {
+        "product": product, "week": stamp.strftime("%Y-%m-%d"),
+        "price": price, "mid": mid, "high": high, "parity": parity, "unexplained": unexplained,
+        "steps": [
+            {"key": "world", "value": world},
+            {"key": "transport", "value": transport},
+            {"key": "taxes", "value": parity - world - transport},  # НДС и пошлина
+            {"key": "market", "value": mid - parity},  # обычная наценка рынка (сезон, местные условия); может быть < 0
+            {"key": "band", "value": high - mid},  # допустимый разброс: так цена колеблется в обычные недели
+            {"key": "unexplained", "value": unexplained},
+        ],
+        "price_below_norm": price < high,
+    }
+
+
 @app.get("/alerts")
 def alerts(audience: str = "regulator"):
     """Тревоги последней недели. audience: regulator или public (у public пороги строже)."""

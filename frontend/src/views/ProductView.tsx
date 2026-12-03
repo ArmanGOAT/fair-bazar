@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import type { Card, IndexRow, ProductId } from "@/lib/types";
+import type { Breakdown, Card, IndexRow, ProductId } from "@/lib/types";
 import { familyOverpay, isDemo, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
 import { PriceChart } from "@/components/PriceChart";
+import { PriceBreakdown } from "@/components/PriceBreakdown";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
 import { Actions } from "@/components/Actions";
 import { STATUS_STYLE, StatusBadge } from "@/components/Status";
@@ -17,7 +18,7 @@ import { Panel, Segmented } from "@/components/ui";
 const PERIODS = ["26", "52", "104"] as const;
 type Period = (typeof PERIODS)[number];
 
-export function ProductView({ product, rows, card: initialCard, source }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string }) {
+export function ProductView({ product, rows, card: initialCard, source, breakdown }: { product: ProductId; rows: IndexRow[]; card: Card | null; source: string; breakdown: Breakdown | null }) {
   const { lang, t } = useLang();
   const [card, setCard] = useState<Card | null>(initialCard); // после ИИ-разбора автоматическая карточка заменяется
   const [period, setPeriod] = useState<Period>("52");
@@ -116,6 +117,12 @@ export function ProductView({ product, rows, card: initialCard, source }: { prod
           >
             <PriceChart rows={rows.slice(-Number(period))} selected={selectedWeek} onSelect={setSelectedWeek} />
           </Panel>
+
+          {breakdown && (
+            <Panel title={t.bdTitle}>
+              <PriceBreakdown data={breakdown} />
+            </Panel>
+          )}
 
           {/* Почему */}
           {card && (
