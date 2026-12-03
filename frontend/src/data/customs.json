@@ -1,0 +1,313 @@
+{
+ "source": "UN Comtrade",
+ "generated_at": "2026-12-04",
+ "vat": 0.12,
+ "products": {
+  "wheat": {
+   "hs": "1001",
+   "duty": 0.0,
+   "months": [
+    {
+     "month": "2025-08",
+     "import_t": 241423,
+     "cif_usd_t": 202.4,
+     "landed": 2851360,
+     "price": 2449789,
+     "high": 3654601
+    },
+    {
+     "month": "2025-09",
+     "import_t": 292296,
+     "cif_usd_t": 199.2,
+     "landed": 2764259,
+     "price": 2333383,
+     "high": 3634674
+    },
+    {
+     "month": "2025-10",
+     "import_t": 488908,
+     "cif_usd_t": 192.1,
+     "landed": 2604535,
+     "price": 3065946,
+     "high": 3514451
+    },
+    {
+     "month": "2025-11",
+     "import_t": 422550,
+     "cif_usd_t": 179.9,
+     "landed": 2421792,
+     "price": 2898058,
+     "high": 3683556
+    },
+    {
+     "month": "2025-12",
+     "import_t": 547653,
+     "cif_usd_t": 186.1,
+     "landed": 2502382,
+     "price": 2868125,
+     "high": 3641196
+    },
+    {
+     "month": "2026-01",
+     "import_t": 537583,
+     "cif_usd_t": 193.8,
+     "landed": 2614163,
+     "price": 2936893,
+     "high": 3743430
+    },
+    {
+     "month": "2026-02",
+     "import_t": 547053,
+     "cif_usd_t": 200.1,
+     "landed": 2743795,
+     "price": 2966843,
+     "high": 3904939
+    },
+    {
+     "month": "2026-03",
+     "import_t": 489103,
+     "cif_usd_t": 206.2,
+     "landed": 2809183,
+     "price": 3087897,
+     "high": 4119348
+    },
+    {
+     "month": "2026-04",
+     "import_t": 470690,
+     "cif_usd_t": 216.3,
+     "landed": 2935334,
+     "price": 3159929,
+     "high": 4183346
+    },
+    {
+     "month": "2026-05",
+     "import_t": 343101,
+     "cif_usd_t": 226.3,
+     "landed": 3042711,
+     "price": 2975698,
+     "high": 4415308
+    },
+    {
+     "month": "2026-06",
+     "import_t": 423356,
+     "cif_usd_t": 230.6,
+     "landed": 3103751,
+     "price": 2976643,
+     "high": 4200589
+    },
+    {
+     "month": "2026-07",
+     "import_t": 331095,
+     "cif_usd_t": 234.1,
+     "landed": 3153479,
+     "price": 3370515,
+     "high": 4511661
+    }
+   ]
+  },
+  "sugar": {
+   "hs": "1701",
+   "duty": 0.2,
+   "months": [
+    {
+     "month": "2025-08",
+     "import_t": 52021,
+     "cif_usd_t": 699.5,
+     "landed": 11825163,
+     "price": 12690349,
+     "high": 15588515
+    },
+    {
+     "month": "2025-09",
+     "import_t": 64428,
+     "cif_usd_t": 678.1,
+     "landed": 11293584,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2025-10",
+     "import_t": 87858,
+     "cif_usd_t": 640.5,
+     "landed": 10422779,
+     "price": 12692962,
+     "high": 13945796
+    },
+    {
+     "month": "2025-11",
+     "import_t": 74198,
+     "cif_usd_t": 627.8,
+     "landed": 10139696,
+     "price": 12616775,
+     "high": 12953315
+    },
+    {
+     "month": "2025-12",
+     "import_t": 90180,
+     "cif_usd_t": 640.0,
+     "landed": 10327633,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-01",
+     "import_t": 61676,
+     "cif_usd_t": 625.1,
+     "landed": 10117367,
+     "price": 12693500,
+     "high": 12688778
+    },
+    {
+     "month": "2026-02",
+     "import_t": 73205,
+     "cif_usd_t": 659.5,
+     "landed": 10849337,
+     "price": 12959461,
+     "high": 12776294
+    },
+    {
+     "month": "2026-03",
+     "import_t": 77773,
+     "cif_usd_t": 674.5,
+     "landed": 11024866,
+     "price": 13225423,
+     "high": 13065040
+    },
+    {
+     "month": "2026-04",
+     "import_t": 86488,
+     "cif_usd_t": 714.4,
+     "landed": 11632000,
+     "price": 12870236,
+     "high": 13290781
+    },
+    {
+     "month": "2026-05",
+     "import_t": 68671,
+     "cif_usd_t": 734.7,
+     "landed": 11856363,
+     "price": 13047828,
+     "high": 13882520
+    },
+    {
+     "month": "2026-06",
+     "import_t": 75350,
+     "cif_usd_t": 750.0,
+     "landed": 12115687,
+     "price": 13229296,
+     "high": 13630486
+    },
+    {
+     "month": "2026-07",
+     "import_t": 99164,
+     "cif_usd_t": 639.4,
+     "landed": 10335018,
+     "price": 13235466,
+     "high": 14109505
+    }
+   ]
+  },
+  "flour": {
+   "hs": "110100",
+   "duty": 0.1,
+   "months": [
+    {
+     "month": "2025-08",
+     "import_t": 31623,
+     "cif_usd_t": 291.3,
+     "landed": 4513333,
+     "price": 3606315,
+     "high": 4069627
+    },
+    {
+     "month": "2025-09",
+     "import_t": 27577,
+     "cif_usd_t": 303.4,
+     "landed": 4631762,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2025-10",
+     "import_t": 31487,
+     "cif_usd_t": 302.6,
+     "landed": 4512910,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2025-11",
+     "import_t": 36303,
+     "cif_usd_t": 301.0,
+     "landed": 4456655,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2025-12",
+     "import_t": 43948,
+     "cif_usd_t": 304.6,
+     "landed": 4506378,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-01",
+     "import_t": 35013,
+     "cif_usd_t": 306.0,
+     "landed": 4539750,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-02",
+     "import_t": 33448,
+     "cif_usd_t": 307.0,
+     "landed": 4628736,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-03",
+     "import_t": 28729,
+     "cif_usd_t": 316.8,
+     "landed": 4745721,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-04",
+     "import_t": 27132,
+     "cif_usd_t": 313.0,
+     "landed": 4672379,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-05",
+     "import_t": 30928,
+     "cif_usd_t": 309.7,
+     "landed": 4580628,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-06",
+     "import_t": 29602,
+     "cif_usd_t": 318.6,
+     "landed": 4717271,
+     "price": null,
+     "high": null
+    },
+    {
+     "month": "2026-07",
+     "import_t": 30998,
+     "cif_usd_t": 314.2,
+     "landed": 4654676,
+     "price": null,
+     "high": null
+    }
+   ]
+  }
+ }
+}

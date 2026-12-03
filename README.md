@@ -122,6 +122,7 @@ make web         # сайт: http://localhost:3000 (сначала: cp frontend/
 | `make quotes` | то же + история недельных цен | раз в неделю |
 | `make external` | курсы ЦБ, мировые цены, погода, сводки биржи (только новое) | раз в неделю |
 | `make weekly` | признаки → нормальная цена → аномалии → тревоги | после `external` |
+| `make customs` | проверка по таможне: ввоз из UN Comtrade → `frontend/src/data/customs.json` | раз в месяц |
 | `make eval` | проверка моделей против бейзлайнов → `reports/SUMMARY.md` | после изменений в моделях |
 | `make repro` | весь цикл через DVC: пересчитывает только изменившееся | вместо `make all` |
 | `make channel` | пост в Telegram-канал с ценами новой недели ([docs/setup.md](docs/setup.md#6-telegram-канал)) | после `weekly` |

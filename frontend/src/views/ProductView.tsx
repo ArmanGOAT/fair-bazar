@@ -7,6 +7,7 @@ import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
 import { PriceChart } from "@/components/PriceChart";
 import { PriceBreakdown } from "@/components/PriceBreakdown";
 import { PriceSources } from "@/components/PriceSources";
+import { CustomsCheck } from "@/components/CustomsCheck";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
 import { Actions } from "@/components/Actions";
 import { STALE_STYLE, STATUS_STYLE, StaleBadge, StatusBadge } from "@/components/Status";
@@ -130,6 +131,8 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
               <PriceSources product={product} data={breakdown} />
             </Panel>
           )}
+
+          {!demo && <CustomsCheck product={product} />}
 
           {/* Почему */}
           {card && (
