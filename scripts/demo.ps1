@@ -5,18 +5,20 @@
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -SkipBuild   # сайт уже собран
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -NoTunnel    # только локально, без публичного адреса
+#     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -NoPost      # без постов в Telegram-канал
 #     powershell -ExecutionPolicy Bypass -File scripts\demo.ps1 -Stop        # погасить демо, оставшееся после Ctrl+C или закрытого окна
 #
 # Нужно один раз:
 #     winget install --id Cloudflare.cloudflared     (туннель, аккаунт не нужен)
 #     таблицы в data\processed (make all или scripts.run_daily --quotes, run_external, run_weekly)
 #
-# Скрипт сам пишет публичный адрес в .env (SITE_URL). Пост в канал НЕ отправляет — это отдельная команда,
-# которую он печатает в конце. Остановка: Enter в этом окне (гасит API, сайт и туннель);
+# Скрипт сам пишет публичный адрес в .env (SITE_URL) и обновляет Telegram-канал: удаляет прежние посты бота
+# (их ссылки вели на старый адрес) и публикует последнюю неделю с новым адресом (-NoPost — не трогать канал). Остановка: Enter в этом окне (гасит API, сайт и туннель);
 # после Ctrl+C или закрытого окна процессы остаются — их гасит -Stop.
 param(
     [switch]$SkipBuild,
     [switch]$NoTunnel,
+    [switch]$NoPost,
     [switch]$Stop,
     [int]$SitePort = 3000,
     [int]$ApiPort = 8000
@@ -104,7 +106,7 @@ Set-EnvLine "frontend\.env.local" "NEXT_PUBLIC_API_URL" "http://127.0.0.1:$ApiPo
 $procs = @()
 try {
     # ---------- 1. API ----------
-    Write-Host "1/4 API на :$ApiPort"
+    Write-Host "1/5 API на :$ApiPort"
     $procs += Start-Process $Python -ArgumentList "-m", "uvicorn", "src.api.main:app", "--port", "$ApiPort" `
         -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput "$Logs\demo-api.log" -RedirectStandardError "$Logs\demo-api.err.log"
@@ -112,13 +114,13 @@ try {
 
     # ---------- 2. сборка сайта (API уже работает — в сборку попадут живые данные) ----------
     if (-not $SkipBuild) {
-        Write-Host "2/4 Сборка сайта (1-2 минуты)"
+        Write-Host "2/5 Сборка сайта (1-2 минуты)"
         npm --prefix frontend run build *> "$Logs\demo-build.log"
         if ($LASTEXITCODE) { throw "Сборка сайта упала: logs\demo-build.log" }
-    } else { Write-Host "2/4 Сборка пропущена (-SkipBuild)" }
+    } else { Write-Host "2/5 Сборка пропущена (-SkipBuild)" }
 
     # ---------- 3. сайт ----------
-    Write-Host "3/4 Сайт на :$SitePort"
+    Write-Host "3/5 Сайт на :$SitePort"
     $procs += Start-Process "npm.cmd" -ArgumentList "--prefix", "frontend", "run", "start", "--", "-p", "$SitePort" `
         -WorkingDirectory $Root -WindowStyle Hidden -PassThru `
         -RedirectStandardOutput "$Logs\demo-site.log" -RedirectStandardError "$Logs\demo-site.err.log"
@@ -126,11 +128,11 @@ try {
 
     # ---------- 4. туннель ----------
     if ($NoTunnel) {
-        Write-Host "4/4 Туннель пропущен (-NoTunnel). Сайт: http://localhost:$SitePort" -ForegroundColor Green
+        Write-Host "4/5 Туннель пропущен (-NoTunnel). Сайт: http://localhost:$SitePort" -ForegroundColor Green
         Read-Host "Enter — остановить демо"
         return
     }
-    Write-Host "4/4 Публичный адрес через Cloudflare Tunnel"
+    Write-Host "4/5 Публичный адрес через Cloudflare Tunnel"
     $tunnelLog = "$Logs\demo-tunnel.log"
     if (Test-Path $tunnelLog) { Remove-Item $tunnelLog }
     # http2 (TCP 443) вместо QUIC (UDP): во многих сетях UDP закрыт, и туннель не подключается
@@ -150,15 +152,24 @@ try {
 
     Set-EnvLine ".env" "SITE_URL" $publicUrl
 
+    # ---------- 5. Telegram-канал: старые посты со старой ссылкой — долой, новые — с этим адресом ----------
+    if ($NoPost) {
+        Write-Host "5/5 Канал не трогаем (-NoPost)"
+    } else {
+        Write-Host "5/5 Telegram-канал: удаляю прежние посты бота и публикую с новым адресом"
+        & $Python -m scripts.run_channel --replace
+        if ($LASTEXITCODE) { Write-Host "Посты не обновлены — см. сообщение выше" -ForegroundColor Yellow }
+    }
+
     Write-Host ""
     Write-Host "Демо работает:" -ForegroundColor Green
     Write-Host "  Сайт для всех:  $publicUrl"
     Write-Host "  Локально:       http://localhost:$SitePort   API: http://127.0.0.1:$ApiPort/docs"
     Write-Host "  SITE_URL записан в .env"
     Write-Host ""
-    Write-Host "Пост в канал (в другом окне PowerShell, из корня проекта):"
+    Write-Host "Канал вручную (в другом окне PowerShell, из корня проекта):"
     Write-Host "  .venv\Scripts\python -m scripts.run_channel --dry-run   # проверить текст и ссылки"
-    Write-Host "  .venv\Scripts\python -m scripts.run_channel             # отправить (--force, если неделя уже была в канале)"
+    Write-Host "  .venv\Scripts\python -m scripts.run_channel --replace   # заменить посты ещё раз"
     Write-Host ""
     Write-Host "Адрес меняется при каждом запуске туннеля: кнопки старых постов перестанут открываться." -ForegroundColor Yellow
     Write-Host "«Спросить ИИ» и «Проверить причины с ИИ» с чужих телефонов не работают: они ходят в API на 127.0.0.1."

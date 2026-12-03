@@ -63,3 +63,34 @@ def test_card_renders_png():
     post = telegram.build_posts(make_table(), posted={}, site_url=None)[1]
     png = draw_card(post["card"])
     assert png[:8] == b"\x89PNG\r\n\x1a\n" and len(png) > 10_000
+
+
+def test_old_state_format_is_read_as_posted(tmp_path):
+    path = tmp_path / "state.json"
+    path.write_text('{"propane": "2026-11-23"}', encoding="utf-8")
+    assert telegram.load_state(path) == {"posted": {"propane": "2026-11-23"}, "messages": {}}
+
+
+def test_replace_deletes_old_posts_and_reposts_with_new_link(tmp_path, monkeypatch):
+    state_path = tmp_path / "state.json"
+    telegram.save_state({"posted": {"propane": "2026-11-23", "wheat": "2026-11-23"},
+                         "messages": {"propane": [10], "wheat": [11, 7]}}, state_path)
+    monkeypatch.setattr(telegram, "STATE_PATH", state_path)
+    monkeypatch.setattr(telegram.load_state, "__defaults__", (state_path,))
+    monkeypatch.setattr(telegram.save_state, "__defaults__", (state_path,))
+    monkeypatch.setattr(telegram, "load_table", lambda name: make_table())
+    deleted, sent = [], []
+    monkeypatch.setattr(telegram, "delete_message",
+                        lambda mid, token, chat: deleted.append(mid) or ("message to delete not found" if mid == 7 else None))
+
+    def fake_send(png, text, buttons, token, chat):
+        sent.append(buttons[0][0]["url"])
+        return 100 + len(sent)
+    monkeypatch.setattr(telegram, "send_photo", fake_send)
+
+    count = telegram.run("token", "@channel", "https://new.example", replace=True)
+
+    assert sorted(deleted) == [7, 10, 11]
+    assert count == 2
+    assert sent == ["https://new.example/product/propane", "https://new.example/product/wheat"]
+    assert telegram.load_state(state_path)["messages"] == {"propane": [101], "wheat": [102]}

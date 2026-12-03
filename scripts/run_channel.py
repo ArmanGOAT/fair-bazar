@@ -3,6 +3,7 @@
     python -m scripts.run_channel --dry-run   # показать пост, ничего не отправлять
     python -m scripts.run_channel             # отправить, если есть новые недели
     python -m scripts.run_channel --force     # отправить последние недели заново (игнорировать историю постов)
+    python -m scripts.run_channel --replace   # удалить прежние посты бота и опубликовать заново (новый адрес сайта)
 
 Нужны TELEGRAM_BOT_TOKEN, TELEGRAM_CHANNEL_ID и SITE_URL — в окружении или в .env в корне проекта.
 """
@@ -35,6 +36,7 @@ def main() -> None:
         site_url=os.getenv("SITE_URL"),
         dry_run="--dry-run" in sys.argv,
         force="--force" in sys.argv,
+        replace="--replace" in sys.argv,
     )
 
 

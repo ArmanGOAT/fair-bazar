@@ -6,6 +6,7 @@
 #     scripts/demo.sh               # всё вместе
 #     scripts/demo.sh --skip-build  # сайт уже собран
 #     scripts/demo.sh --no-tunnel   # только локально, без публичного адреса
+#     scripts/demo.sh --no-post     # без постов в Telegram-канал
 #
 # Нужно один раз:
 #     brew install python@3.12 node cloudflared
@@ -13,18 +14,21 @@
 #     make all                      # таблицы в data/processed (первый раз 15–25 минут)
 #     .env в корне (токен бота, TELEGRAM_CHANNEL_ID) — его нет в git, передайте лично
 #
-# Скрипт сам пишет публичный адрес в .env (SITE_URL). Пост в канал НЕ отправляет — команду он печатает в конце.
+# Скрипт сам пишет публичный адрес в .env (SITE_URL) и обновляет Telegram-канал: удаляет прежние посты бота
+# (их ссылки вели на старый адрес) и публикует последнюю неделю с новым адресом (--no-post — не трогать канал).
 # Пока скрипт работает, Mac не засыпает (caffeinate). Остановка: Enter или Ctrl+C.
 set -euo pipefail
 
 SKIP_BUILD=0
 NO_TUNNEL=0
+NO_POST=0
 SITE_PORT=3000
 API_PORT=8000
 for arg in "$@"; do
     case "$arg" in
         --skip-build) SKIP_BUILD=1 ;;
         --no-tunnel)  NO_TUNNEL=1 ;;
+        --no-post)    NO_POST=1 ;;
         *) echo "Неизвестный параметр: $arg"; exit 1 ;;
     esac
 done
@@ -105,33 +109,33 @@ if command -v caffeinate >/dev/null 2>&1; then  # macOS: не засыпать, 
 fi
 
 # ---------- 1. API ----------
-echo "1/4 API на :$API_PORT"
+echo "1/5 API на :$API_PORT"
 "$PY" -m uvicorn src.api.main:app --port "$API_PORT" > "$LOGS/demo-api.log" 2>&1 &
 PIDS+=($!)
 wait_http "http://127.0.0.1:$API_PORT/health" 30 || { echo "API не поднялся: logs/demo-api.log"; exit 1; }
 
 # ---------- 2. сборка сайта (API уже работает) ----------
 if [ "$SKIP_BUILD" = 0 ]; then
-    echo "2/4 Сборка сайта (1-2 минуты)"
+    echo "2/5 Сборка сайта (1-2 минуты)"
     npm --prefix frontend run build > "$LOGS/demo-build.log" 2>&1 || { echo "Сборка сайта упала: logs/demo-build.log"; exit 1; }
 else
-    echo "2/4 Сборка пропущена (--skip-build)"
+    echo "2/5 Сборка пропущена (--skip-build)"
 fi
 
 # ---------- 3. сайт ----------
-echo "3/4 Сайт на :$SITE_PORT"
+echo "3/5 Сайт на :$SITE_PORT"
 npm --prefix frontend run start -- -p "$SITE_PORT" > "$LOGS/demo-site.log" 2>&1 &
 PIDS+=($!)
 wait_http "http://127.0.0.1:$SITE_PORT/" 60 || { echo "Сайт не поднялся: logs/demo-site.log"; exit 1; }
 
 # ---------- 4. туннель ----------
 if [ "$NO_TUNNEL" = 1 ]; then
-    echo "4/4 Туннель пропущен (--no-tunnel). Сайт: http://localhost:$SITE_PORT"
+    echo "4/5 Туннель пропущен (--no-tunnel). Сайт: http://localhost:$SITE_PORT"
     read -r -p "Enter — остановить демо " _ || true
     exit 0
 fi
 
-echo "4/4 Публичный адрес через Cloudflare Tunnel"
+echo "4/5 Публичный адрес через Cloudflare Tunnel"
 TUNNEL_LOG="$LOGS/demo-tunnel.log"
 rm -f "$TUNNEL_LOG"
 # http2 (TCP 443) вместо QUIC (UDP): во многих сетях UDP закрыт, и туннель не подключается
@@ -148,6 +152,14 @@ wait_http "$PUBLIC_URL" 60 || echo "Адрес выдан, но пока не о
 
 set_env_line .env SITE_URL "$PUBLIC_URL"
 
+# ---------- 5. Telegram-канал: старые посты со старой ссылкой — долой, новые — с этим адресом ----------
+if [ "$NO_POST" = 1 ]; then
+    echo "5/5 Канал не трогаем (--no-post)"
+else
+    echo "5/5 Telegram-канал: удаляю прежние посты бота и публикую с новым адресом"
+    "$PY" -m scripts.run_channel --replace || echo "Посты не обновлены — см. сообщение выше"
+fi
+
 cat <<EOF
 
 Демо работает:
@@ -155,9 +167,9 @@ cat <<EOF
   Локально:       http://localhost:$SITE_PORT   API: http://127.0.0.1:$API_PORT/docs
   SITE_URL записан в .env
 
-Пост в канал (в другом окне терминала, из корня проекта):
+Канал вручную (в другом окне терминала, из корня проекта):
   .venv/bin/python -m scripts.run_channel --dry-run   # проверить текст и ссылки
-  .venv/bin/python -m scripts.run_channel             # отправить (--force, если неделя уже была в канале)
+  .venv/bin/python -m scripts.run_channel --replace   # заменить посты ещё раз
 
 Адрес меняется при каждом запуске туннеля: кнопки старых постов перестанут открываться.
 «Спросить ИИ» и «Проверить причины с ИИ» с чужих телефонов не работают: они ходят в API на 127.0.0.1.

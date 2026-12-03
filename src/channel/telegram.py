@@ -3,7 +3,9 @@
 Подпись: сначала узбекский (новый латинский алфавит: ş, ç, ö, ğ — как на сайте), затем русский.
 Кнопка под постом ведёт на страницу товара на сайте.
 Пост выходит, только если у товара есть торги на последней неделе и эта неделя ещё не публиковалась.
-Что уже опубликовано — в data/processed/channel_state.json (товар -> последняя неделя).
+Что уже опубликовано и id постов — в data/processed/channel_state.json.
+replace (--replace): удалить прежние посты бота и опубликовать последнюю неделю заново — так делает демо-скрипт
+при каждом запуске, потому что у туннеля каждый раз новый адрес. Telegram даёт удалять посты не старше 48 часов.
 
 Настройка (переменные окружения или файл .env в корне):
     TELEGRAM_BOT_TOKEN   токен бота от @BotFather (бот — администратор канала с правом публикации)
@@ -99,13 +101,22 @@ def fmt_change(change: float) -> str:
     return f"{sign}{abs(change) * 100:.1f}%".replace(".", ",")
 
 
-def load_state(path: Path = STATE_PATH) -> dict[str, str]:
+def load_state(path: Path = STATE_PATH) -> dict:
+    """{"posted": {товар: неделя}, "messages": {товар: [id постов в канале]}}.
+
+    id нужны, чтобы при новом запуске демо удалить посты со старой ссылкой (--replace).
+    Старый формат файла (просто {товар: неделя}) читается как "posted".
+    """
     if not path.exists():
-        return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+        return {"posted": {}, "messages": {}}
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if "posted" not in data:
+        data = {"posted": data, "messages": {}}
+    data.setdefault("messages", {})
+    return data
 
 
-def save_state(state: dict[str, str], path: Path = STATE_PATH) -> None:
+def save_state(state: dict, path: Path = STATE_PATH) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
 
@@ -202,27 +213,65 @@ def send_photo(png: bytes, text: str, buttons: list, token: str, chat_id: str) -
     if not result.get("ok"):
         # Токен в ошибку не попадает: печатаем только ответ Telegram
         raise RuntimeError(f"Telegram не принял пост: {result.get('description', response.status_code)}")
+    return result["result"]["message_id"]
+
+
+def delete_message(message_id: int, token: str, chat_id: str) -> str | None:
+    """Удаляет пост бота. None — удалён; иначе причина (например, пост старше 48 часов или уже удалён вручную)."""
+    response = requests.post(f"https://api.telegram.org/bot{token}/deleteMessage",
+                             data={"chat_id": chat_id, "message_id": message_id}, timeout=30)
+    result = response.json()
+    return None if result.get("ok") else result.get("description", str(response.status_code))
+
+
+def delete_old_posts(state: dict, token: str, chat_id: str) -> int:
+    """Удаляет все посты, которые бот запомнил. Те, что удалить нельзя, просто забываются."""
+    deleted = 0
+    for product, ids in state["messages"].items():
+        for message_id in ids:
+            problem = delete_message(message_id, token, chat_id)
+            if problem:
+                print(f"[channel] пост {product} #{message_id} не удалён: {problem}")
+            else:
+                deleted += 1
+    state["messages"] = {}
+    return deleted
 
 
 def run(token: str | None, chat_id: str | None, site_url: str | None,
-        dry_run: bool = False, force: bool = False) -> int:
-    """Публикует посты по товарам с новыми неделями. Возвращает число постов (в dry-run — подготовленных)."""
+        dry_run: bool = False, force: bool = False, replace: bool = False) -> int:
+    """Публикует посты по товарам с новыми неделями. Возвращает число постов (в dry-run — подготовленных).
+
+    replace=True — для нового запуска сайта по другому адресу: удалить прежние посты бота
+    и опубликовать последнюю неделю заново, с кнопками на новый адрес.
+    """
     table = load_table("index_table")
-    posts = build_posts(table, {} if force else load_state(), site_url)
+    state = load_state()
+    send = not dry_run and token and chat_id
+    if replace:
+        old = sum(len(ids) for ids in state["messages"].values())
+        if send:
+            print(f"[channel] удалено старых постов: {delete_old_posts(state, token, chat_id)} из {old}")
+            save_state(state)
+        else:
+            print(f"[channel] (без отправки) удалил бы старых постов: {old}")
+    posts = build_posts(table, {} if (force or replace) else state["posted"], site_url)
     if not posts:
         print("[channel] новых недель нет — постов не будет")
         return 0
     if not site_url or not site_url.startswith("https://"):
         print("[channel] SITE_URL не задан или не https — посты выйдут без кнопки «Подробнее»")
 
-    send = not dry_run and token and chat_id
     if not dry_run and not send:
         print("[channel] нет TELEGRAM_BOT_TOKEN или TELEGRAM_CHANNEL_ID — сохраняю посты для просмотра вместо отправки")
     for post in posts:
         png = draw_card(post["card"])
         if send:
-            send_photo(png, post["caption"], post["buttons"], token, chat_id)
-            save_state({**load_state(), post["product"]: post["week"]})  # после каждого поста: сбой не задвоит уже отправленные
+            message_id = send_photo(png, post["caption"], post["buttons"], token, chat_id)
+            # после каждого поста: сбой на следующем не задвоит уже отправленные
+            state["posted"][post["product"]] = post["week"]
+            state["messages"].setdefault(post["product"], []).append(message_id)
+            save_state(state)
             print(f"[channel] опубликовано: {post['product']} {post['week']}")
         else:
             PREVIEW_DIR.mkdir(parents=True, exist_ok=True)
