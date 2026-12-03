@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from src.config import CARDS_DIR, PRODUCTS
+from src.config import CARDS_DIR, PRODUCTS, VAT_RATE
 from src.pipelines.storage import load_table, table_exists
 
 app = FastAPI(title="Fair Bazar API")
@@ -102,6 +102,14 @@ def breakdown(product: str, week: str | None = None):
             {"key": "unexplained", "value": unexplained},
         ],
         "price_below_norm": price < high,
+        # Исходные значения, из которых посчитаны шаги: для блока «Откуда взялись цифры»
+        "inputs": {
+            "world_usd": float(features["world_price_usd"]),  # мировая цена, $/т
+            "transport_usd": float(features["transport_usd"]),  # доставка, $/т (оценка)
+            "usd_uzs": float(features["usd_uzs"]),  # курс ЦБ РУз на неделю
+            "duty": float(PRODUCTS[product]["duty"]),  # импортная пошлина, доля
+            "vat": VAT_RATE,  # НДС, доля
+        },
     }
 
 

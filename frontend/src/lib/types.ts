@@ -92,4 +92,6 @@ export interface Breakdown {
   unexplained: number;
   steps: { key: "world" | "transport" | "taxes" | "market" | "band" | "unexplained"; value: number }[];
   price_below_norm: boolean;
+  /** Исходные значения шагов (из API): для блока «Откуда взялись цифры». */
+  inputs: { world_usd: number; transport_usd: number; usd_uzs: number; duty: number; vat: number };
 }

@@ -6,6 +6,7 @@ import { familyOverpay, isDemo, PRODUCTS, statusOf } from "@/lib/products";
 import { fmtDate, fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
 import { PriceChart } from "@/components/PriceChart";
 import { PriceBreakdown } from "@/components/PriceBreakdown";
+import { PriceSources } from "@/components/PriceSources";
 import { PriceSplitBar } from "@/components/PriceSplitBar";
 import { Actions } from "@/components/Actions";
 import { STATUS_STYLE, StatusBadge } from "@/components/Status";
@@ -121,6 +122,12 @@ export function ProductView({ product, rows, card: initialCard, source, breakdow
           {breakdown && (
             <Panel title={t.bdTitle}>
               <PriceBreakdown data={breakdown} />
+            </Panel>
+          )}
+
+          {!demo && (
+            <Panel title={t.srcTitle}>
+              <PriceSources product={product} data={breakdown} />
             </Panel>
           )}
 

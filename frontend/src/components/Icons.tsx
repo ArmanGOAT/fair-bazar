@@ -3,26 +3,28 @@ import type { SVGProps } from "react";
 const base = { fill: "none", stroke: "currentColor", strokeWidth: 1.8, strokeLinecap: "round", strokeLinejoin: "round" } as const;
 
 export function Logo(props: SVGProps<SVGSVGElement>) {
-  // Знак проекта: белая лестница — «нормальная» цена; над ней плавная кривая роста,
-  // а её верхний участок красный — цена ушла выше нормы. Тот же рисунок лежит в app/icon.svg.
+  // Знак проекта: глобус с биржевыми свечами и стрелкой роста (из fair_bazar_logo_globe_candles.html).
+  // Тот же рисунок лежит в app/icon.svg (вкладка браузера).
   return (
-    <svg viewBox="0 0 40 40" aria-hidden {...props}>
-      <defs>
-        <linearGradient id="logo-line" gradientUnits="userSpaceOnUse" x1="6" y1="0" x2="32" y2="0">
-          <stop offset="0.55" stopColor="#fff" />
-          <stop offset="0.55" stopColor="#f04438" />
-        </linearGradient>
-      </defs>
-      <rect width="40" height="40" rx="10" fill="#1f3a68" />
-      <g fill="#fff">
-        <rect x="6" y="33" width="4.7" height="2" />
-        <rect x="10.67" y="29" width="4.7" height="6" />
-        <rect x="15.33" y="25" width="4.7" height="10" />
-        <rect x="20" y="21" width="4.7" height="14" />
-        <rect x="24.67" y="17" width="4.7" height="18" />
-        <rect x="29.33" y="13" width="4.67" height="22" />
+    <svg viewBox="0 0 120 120" aria-hidden {...props}>
+      <circle cx="60" cy="60" r="42" fill="none" stroke="#1f3a68" strokeWidth="5" />
+      <ellipse cx="60" cy="60" rx="18" ry="42" fill="none" stroke="#1f3a68" strokeWidth="3" />
+      <path d="M18 60H102" stroke="#1f3a68" strokeWidth="3" />
+      <path d="M25 38Q60 26 95 38" fill="none" stroke="#1f3a68" strokeWidth="3" />
+      <g stroke="#ffffff" strokeWidth="4" paintOrder="stroke">
+        <rect x="55" y="74" width="9" height="24" rx="1.5" fill="#1e9e5a" />
+        <rect x="67" y="64" width="9" height="34" rx="1.5" fill="#1e9e5a" />
+        <rect x="79" y="70" width="9" height="28" rx="1.5" fill="#1e9e5a" />
+        <rect x="91" y="56" width="9" height="42" rx="1.5" fill="#1e9e5a" />
       </g>
-      <path d="M6 29.5 C16 27 24 8 32 6" fill="none" stroke="url(#logo-line)" strokeWidth="1.5" strokeLinecap="round" />
+      <g stroke="#1e9e5a" strokeWidth="2.5" strokeLinecap="round">
+        <path d="M59.5 69V74M71.5 59V64M83.5 65V70M95.5 51V56" />
+      </g>
+      <polyline points="20,88 46,68 60,76 80,52" fill="none" stroke="#ffffff" strokeWidth="10" strokeLinejoin="round" strokeLinecap="round" />
+      <polyline points="20,88 46,68 60,76 80,52" fill="none" stroke="#1f3a68" strokeWidth="5" strokeLinejoin="round" strokeLinecap="round" />
+      <path d="M80 52L100 32" stroke="#ffffff" strokeWidth="10" strokeLinecap="round" />
+      <path d="M80 52L99 33" stroke="#d63a2a" strokeWidth="5" strokeLinecap="round" />
+      <path d="M108 24L91 29L103 41Z" fill="#d63a2a" stroke="#ffffff" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   );
 }
