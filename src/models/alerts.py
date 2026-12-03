@@ -4,10 +4,19 @@ import pandas as pd
 from src.config import ALERT_THRESHOLDS, EARLY_WARNING_INDEX
 
 
+def _known(value) -> bool:
+    """Есть ли значение. NaN = данных нет (например, нет сводки биржи) — такое правило не срабатывает."""
+    return value is not None and not pd.isna(value)
+
+
 def alert_reasons(art_index: float, index_prev: float, anomaly_pctl: float, prob_exit: float, audience: str) -> list[str]:
-    """Список причин тревоги. Пустой список = тревоги нет."""
+    """Список причин тревоги. Пустой список = тревоги нет. NaN в любом признаке — нет данных, нет причины."""
     limits = ALERT_THRESHOLDS[audience]
     reasons = []
+    art_index = art_index if _known(art_index) else 0.0
+    index_prev = index_prev if _known(index_prev) else 0.0
+    anomaly_pctl = anomaly_pctl if _known(anomaly_pctl) else 0.0
+    prob_exit = prob_exit if _known(prob_exit) else 0.0
     if art_index >= limits["index"] and index_prev >= limits["index"]:
         reasons.append(f"индекс {art_index:.0%} вторую неделю подряд")
     if anomaly_pctl >= limits["anomaly_pctl"] and art_index > 0:

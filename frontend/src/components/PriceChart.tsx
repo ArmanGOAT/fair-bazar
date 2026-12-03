@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { IndexRow } from "@/lib/types";
 import { fmtShortDate, useLang } from "@/lib/i18n";
@@ -12,14 +12,26 @@ type Preset = (typeof PRESETS)[number];
 
 type Point = { week: string; price: number; band: [number, number]; high: number; over: boolean };
 
+/** Общая ось дат для графиков под ценой (кабинет регулятора): то же окно, те же подписи, те же отступы. */
+export type ChartAxis = { start: number; end: number; ticks: string[]; tickFmt: (iso: string) => string };
+/** Ширина оси Y и отступы — общие, чтобы недели графиков под ценой стояли ровно под неделями цены. */
+export const CHART_MARGIN = { top: 8, right: 12, bottom: 0, left: 0 };
+export const Y_WIDTH = 36;
+
 export function PriceChart({
   rows,
   selected,
   onSelect,
+  below,
+  hideNote,
 }: {
   rows: IndexRow[];
   selected?: string | null;
   onSelect?: (week: string) => void;
+  /** Дополнительные графики под ценой на той же оси дат. */
+  below?: (axis: ChartAxis) => ReactNode;
+  /** Без пояснения под графиком (кабинет регулятора). */
+  hideNote?: boolean;
 }) {
   const { lang, t } = useLang();
   const n = rows.length;
@@ -66,6 +78,14 @@ export function PriceChart({
   const firstOfMonth = visible.filter((d, i) => i === 0 || d.week.slice(5, 7) !== visible[i - 1].week.slice(5, 7)).map((d) => d.week);
   const step = Math.max(1, Math.ceil(firstOfMonth.length / 7));
   const ticks = firstOfMonth.filter((_, i) => i % step === 0);
+  // Ось Y — по цене и верху нормы видимого окна, с запасом. Низ нормы бывает далеко внизу (особенно у модели):
+  // если тянуть ось до него, линия цены сплющивается. Полосу нормы обрезаем краем графика (allowDataOverflow).
+  const ys = visible.flatMap((d) => [d.price, d.high]).filter((v) => Number.isFinite(v));
+  const yLo = ys.length ? Math.min(...ys) : 0;
+  const yHi = ys.length ? Math.max(...ys) : 1;
+  const pad = Math.max((yHi - yLo) * 0.12, yHi * 0.02);
+  const yDomain: [number, number] = [Math.max(0, yLo - pad), yHi + pad];
+  const yDigits = yDomain[1] - yDomain[0] < 4 ? 1 : 0;
 
   return (
     <div>
@@ -101,7 +121,7 @@ export function PriceChart({
         <ResponsiveContainer width="100%" height="100%">
           <ComposedChart
             data={visible}
-            margin={{ top: 8, right: 12, bottom: 0, left: 0 }}
+            margin={CHART_MARGIN}
             onClick={(state) => {
               if (state?.activeLabel != null) onSelect?.(String(state.activeLabel));
             }}
@@ -109,8 +129,8 @@ export function PriceChart({
             <CartesianGrid stroke="#e6ebf1" vertical={false} />
             <XAxis dataKey="week" ticks={ticks} tickFormatter={tickFmt} tick={{ fontSize: 12, fill: "#5b6678" }}
               tickLine={false} axisLine={{ stroke: "#dde3ea" }} />
-            <YAxis domain={["dataMin - 0.5", "dataMax + 0.5"]} tickFormatter={(v: number) => v.toFixed(0)}
-              tick={{ fontSize: 12, fill: "#5b6678" }} tickLine={false} axisLine={false} width={36}
+            <YAxis type="number" domain={yDomain} allowDataOverflow tickFormatter={(v: number) => v.toFixed(yDigits).replace(".", ",")}
+              tick={{ fontSize: 12, fill: "#5b6678" }} tickLine={false} axisLine={false} width={Y_WIDTH}
               label={{ value: `${t.mln} ${t.sum}/${t.tonUnit}`, angle: -90, position: "insideLeft", offset: 10, fontSize: 11, fill: "#5b6678" }} />
             <Tooltip
               content={({ active, payload }) => {
@@ -152,7 +172,8 @@ export function PriceChart({
         <span className="inline-flex items-center gap-2"><span className="w-5 h-3 rounded-sm bg-ok/20" /> {t.chartNorm}</span>
         <span className="inline-flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full bg-bad" /> {t.red}</span>
       </div>
-      <p className="mt-2 text-xs text-muted">{t.chartNote} {t.pickHint}.</p>
+      {!hideNote && <p className="mt-2 text-xs text-muted">{t.chartNote} {t.pickHint}.</p>}
+      {below?.({ start, end, ticks, tickFmt })}
     </div>
   );
 }

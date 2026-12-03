@@ -10,6 +10,7 @@ import { isDemo } from "./products";
 type Snapshot = {
   generated_at: string;
   index: Partial<Record<ProductId, IndexRow[]>>; // новый товар может ещё не попасть в снимок
+  index_model?: Partial<Record<ProductId, IndexRow[]>>; // чувствительный коридор (кабинет регулятора)
   cards: Partial<Record<ProductId, Card | null>>;
   sellers: Partial<Record<ProductId, SellersResponse>>;
 };
@@ -42,13 +43,16 @@ export async function dataSource(): Promise<"api" | string> {
 // Последняя неделя реальных данных: от неё считаем демо-ряды, чтобы они заканчивались там же.
 const lastRealWeek = snapshot.index.propane?.at(-1)?.week ?? "2026-11-23";
 
-export async function getIndex(product: ProductId, weeks = 70): Promise<IndexRow[]> {
+/** method: "public" — осторожный коридор (сайт, канал); "model" — чувствительный (ML, кабинет регулятора).
+ *  У товара без ML-модели ряд "model" пустой. */
+export async function getIndex(product: ProductId, weeks = 70, method: "public" | "model" = "public"): Promise<IndexRow[]> {
   // Демо-макеты не идут в API и не смешиваются с биржевыми данными
-  if (isDemo(product)) return getDemoRows(product, 104, lastRealWeek).slice(-weeks);
-  const fromSnapshot = (snapshot.index[product] ?? []).slice(-weeks);
+  if (isDemo(product)) return method === "model" ? [] : getDemoRows(product, 104, lastRealWeek).slice(-weeks);
+  const saved = method === "model" ? snapshot.index_model?.[product] : snapshot.index[product];
+  const fromSnapshot = (saved ?? []).slice(-weeks);
   if (!(await apiAlive())) return fromSnapshot;
   try {
-    const rows = await get<IndexRow[]>(`/index/${product}?weeks=${weeks}`);
+    const rows = await get<IndexRow[]>(`/index/${product}?weeks=${weeks}${method === "model" ? "&method=model" : ""}`);
     // Пустой ответ бывает, если локальные таблицы API собраны до появления товара
     // (data/processed не в git — пересобрать: make weekly). Не падаем, берём снимок.
     return rows.length ? rows : fromSnapshot;

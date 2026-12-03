@@ -16,10 +16,19 @@ export interface IndexRow {
   mid: number; // справедливая цена
   high: number; // верх «нормальной цены»
   art_index: number; // доля цены, которую не объясняют внешние причины (0..1)
-  anomaly_pctl: number; // насколько странно ведут себя продавцы (0..1)
+  anomaly_pctl: number | null; // насколько странно ведёт себя рынок (0..1); null — нет сводки биржи
   prob_exit: number; // вероятность выйти за норму на следующей неделе (0..1)
   alert_regulator: string; // "" — тревоги нет
   alert_public: string;
+  /** Метод нормы: "baseline" (формула) или "model". В /index?method=model — всегда "model" (чувствительный коридор). */
+  method?: string;
+  /** Есть недельная сводка биржи: Isolation Forest оценил неделю. false — anomaly_pctl = null, «нет данных». */
+  has_digest?: boolean;
+  /** Что выбилось сильнее всего (недели с баллом ≥ 0,95). */
+  anomaly_reason?: string;
+  anomaly_reason_uz?: string;
+  /** Риск выйти за коридор на следующей неделе — история по неделям (≈ 3 года). */
+  risk?: number | null;
 }
 
 /** Причина, которую проверил ИИ-агент. */
@@ -73,6 +82,8 @@ export interface SellerFlag {
 export interface SellersResponse {
   shares: SellerShare[];
   flags: SellerFlag[];
+  /** Дата первого лота, если данных о лотах меньше, чем окно расчёта (28 дней); иначе null. */
+  since?: string | null;
 }
 
 /** POST /ask — «Спросить ИИ». mode: "llm" — ответила локальная модель, "auto" — модель выключена, сводка кодом. */

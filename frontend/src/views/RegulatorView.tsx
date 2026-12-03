@@ -1,14 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import type { Card, IndexRow, ProductId, SellersResponse } from "@/lib/types";
-import { isStale, PRODUCTS, statusOf } from "@/lib/products";
-import { fmtMln, fmtShortDate, fmtSum, useLang } from "@/lib/i18n";
+import { useEffect, useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import type { Breakdown, Card, IndexRow, ProductId, SellersResponse } from "@/lib/types";
+import { CATEGORIES, isStale, PRODUCTS, statusOf, type Category } from "@/lib/products";
+import { fmtMln, fmtShortDate, fmtSum, useLang, type Lang } from "@/lib/i18n";
 import { aiText } from "@/lib/uzbek";
 import { Lock, ProductIcon } from "@/components/Icons";
 import { STATUS_STYLE, StaleBadge, StatusBadge } from "@/components/Status";
+import { PriceChart } from "@/components/PriceChart";
+import { AnomalyChart, hasScore, RiskChart } from "@/components/RegulatorCharts";
+import { CustomsCheck } from "@/components/CustomsCheck";
+import { PriceBreakdown } from "@/components/PriceBreakdown";
+import { PriceSources } from "@/components/PriceSources";
+import { Segmented } from "@/components/ui";
 
-type Item = { product: ProductId; row: IndexRow; sellers: SellersResponse; card: Card | null };
+/** Строка списка товаров: последние недели осторожного (row) и чувствительного (model) коридоров. */
+type ListItem = { product: ProductId; row: IndexRow; model: IndexRow | null };
+/** Выбранный товар: полная история обоих коридоров, продавцы и карточка ИИ. */
+type Detail = {
+  product: ProductId; rows: IndexRow[]; modelRows: IndexRow[]; sellers: SellersResponse; card: Card | null;
+  /** Разбор цены последней недели по коридору сайта (/breakdown); null — нет API. */
+  breakdown: Breakdown | null;
+};
+/** public — осторожный коридор (как на сайте и в канале), model — чувствительный (walk-forward ML-модель). */
+type Method = "public" | "model";
 
 // ВНИМАНИЕ: это заглушка для демо. Настоящая защита — на стороне API (/sellers только с токеном).
 const DEMO_PASSWORD = "demo";
@@ -19,6 +35,26 @@ const FLAG_STYLE: Record<string, string> = {
   не_выставил: "bg-warn-soft text-warn",
   нереальная_цена: "bg-bad-soft text-bad",
 };
+
+// Тексты тревог приходят из src/models/alerts.py по-русски; для узбекского переводим известные шаблоны.
+const ALERT_UZ: [RegExp, string][] = [
+  [/индекс (\d+)% вторую неделю подряд/g, "indeks $1% ikkinçi hafta ketma-ket"],
+  [/необычное поведение рынка/g, "bozorning ğayrioddiy xatti-harakati"],
+  [/вероятность выхода за коридор (\d+)%/g, "koridordan çiqiş ehtimoli $1%"],
+  [/ранний сигнал: индекс (\d+)% и растёт/g, "erta signal: indeks $1% va ösmoqda"],
+];
+const alertText = (text: string, lang: Lang) => (lang === "ru" ? text : ALERT_UZ.reduce((s, [re, to]) => s.replace(re, to), text));
+
+/** Разбор цены под верх нормы ML-модели: импорт и налоги те же, меняются надбавка до верха нормы и необъяснённая часть. */
+function withHigh(b: Breakdown, high: number): Breakdown {
+  const unexplained = Math.max(0, b.price - high);
+  return {
+    ...b, high, unexplained, price_below_norm: b.price <= high,
+    steps: b.steps.map((s) => (s.key === "unexplained" ? { ...s, value: unexplained } : s)),
+  };
+}
+
+const pct1 = (x: number) => `${(x * 100).toFixed(1).replace(".", ",")}%`;
 
 function Gate({ onOk }: { onOk: () => void }) {
   const { t } = useLang();
@@ -64,28 +100,106 @@ function Metric({ label, value, tone }: { label: string; value: string; tone?: s
   );
 }
 
-export function RegulatorView({ data }: { data: Item[] }) {
+function MethodTabs({ method, onChange, hasModel }: { method: Method; onChange: (m: Method) => void; hasModel: boolean }) {
+  const { t } = useLang();
+  const tabs: { value: Method; title: string }[] = [
+    { value: "model", title: t.methodSens },
+    { value: "public", title: t.methodSafe },
+  ];
+  return (
+    <div className="grid gap-2 sm:grid-cols-2" role="tablist">
+      {tabs.map((tab) => {
+        const on = method === tab.value;
+        const off = tab.value === "model" && !hasModel;
+        return (
+          <button key={tab.value} role="tab" aria-selected={on} disabled={off} onClick={() => onChange(tab.value)}
+            className={`rounded-lg border px-4 py-2.5 text-left transition-colors ${
+              on ? "border-navy bg-navy-soft ring-1 ring-navy" : off ? "border-line bg-page opacity-60 cursor-not-allowed" : "border-line bg-surface hover:border-muted"}`}>
+            <div className={`font-semibold ${on ? "text-navy" : ""}`}>{tab.title}</div>
+            {off && <div className="text-xs text-muted leading-snug">{t.noModel}</div>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+function ProductList({ list, active, method, latestWeek, onPick }: {
+  list: ListItem[]; active: ProductId; method: Method; latestWeek: string; onPick: (p: ProductId) => void;
+}) {
   const { lang, t } = useLang();
+  const [category, setCategory] = useState<Category | "all">("all");
+  const [query, setQuery] = useState("");
+  const norm = (x: string) => x.toLowerCase().replace(/ё/g, "е");
+  const q = norm(query.trim());
+  const rowOf = (d: ListItem) => (method === "model" && d.model ? d.model : d.row);
+  const old = (d: ListItem) => isStale(d.row, latestWeek);
+  const items = list
+    .filter((d) => category === "all" || PRODUCTS[d.product].category === category)
+    .filter((d) => {
+      const x = PRODUCTS[d.product];
+      return !q || [x.ru, x.uz, x.shortRu, x.shortUz].some((n) => norm(n).includes(q));
+    })
+    // Свежие — по убыванию индекса; товары без свежих торгов — серые, в конце
+    .sort((a, b) => (old(a) !== old(b) ? (old(a) ? 1 : -1) : rowOf(b).art_index - rowOf(a).art_index));
+  return (
+    <section className="rounded-xl border border-line bg-surface p-4 sm:p-5 space-y-3">
+      <div className="flex flex-wrap items-center gap-2">
+        {/* На телефоне категории прокручиваются вбок, а не ломают ширину страницы */}
+        <div className="max-w-full overflow-x-auto [&_button]:whitespace-nowrap">
+          <Segmented<Category | "all">
+            label={t.categoryLabel}
+            value={category}
+            onChange={setCategory}
+            options={[{ value: "all", label: t.categoryAll }, ...CATEGORIES.map((c) => ({ value: c, label: t.categories[c] }))]}
+          />
+        </div>
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t.productSearch} aria-label={t.searchLabel}
+          className="min-w-0 flex-1 sm:max-w-56 rounded-lg border border-line bg-surface px-3 py-1.5 text-sm" />
+      </div>
+      <div className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" role="tablist">
+        {items.map((d) => {
+          const r = rowOf(d);
+          const stale = old(d);
+          const on = d.product === active;
+          return (
+            <button key={d.product} role="tab" aria-selected={on} onClick={() => onPick(d.product)}
+              className={`flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-sm transition-colors ${
+                on ? "border-navy ring-1 ring-navy bg-surface" : "border-line hover:border-muted"} ${stale ? "bg-page text-muted" : "bg-surface"}`}>
+              <span className="flex min-w-0 items-center gap-2">
+                <ProductIcon name={PRODUCTS[d.product].icon} className={`w-4 h-4 shrink-0 ${stale ? "text-muted" : "text-navy"}`} />
+                <span className="truncate font-medium">{lang === "ru" ? PRODUCTS[d.product].shortRu : PRODUCTS[d.product].shortUz}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5">
+                <span className="num font-semibold">{stale ? "—" : `${Math.round(r.art_index * 100)}%`}</span>
+                <span className={`w-2.5 h-2.5 rounded-full ${stale ? "bg-line" : STATUS_STYLE[statusOf(r)].dot}`} />
+              </span>
+            </button>
+          );
+        })}
+        {items.length === 0 && <p className="col-span-full text-sm text-muted">{t.noData}</p>}
+      </div>
+    </section>
+  );
+}
+
+export function RegulatorView({ list, detail }: { list: ListItem[]; detail: Detail | null }) {
+  const { t } = useLang();
+  const router = useRouter();
   const [authed, setAuthed] = useState(false);
-  const [active, setActive] = useState<ProductId>("propane");
+  // По умолчанию — чувствительный коридор: кабинет для раннего обнаружения, проверка — вручную
+  const [method, setMethod] = useState<Method>("model");
+  const [pending, startTransition] = useTransition();
 
   useEffect(() => {
     if (sessionStorage.getItem("reg") === "1") setAuthed(true);
   }, []);
 
   if (!authed) return <Gate onOk={() => setAuthed(true)} />;
+  if (!detail) return <p className="mx-auto max-w-6xl px-4 py-16 text-muted">{t.noData}</p>;
 
-  // Выбранного товара может не быть (пропущен без данных) — берём первый доступный
-  const item = data.find((d) => d.product === active) ?? data[0];
-  if (!item) return <p className="mx-auto max-w-6xl px-4 py-16 text-muted">{t.noData}</p>;
-  const { row, sellers, card } = item;
-  const status = statusOf(row);
-  const latestWeek = data.reduce((a, d) => (d.row.week > a ? d.row.week : a), "");
-  const stale = isStale(row, latestWeek);
-  // Крупный продавец без флагов: поясняем, почему доля сама по себе — не флаг
-  const biggest = sellers.shares.reduce<(typeof sellers.shares)[number] | null>((a, s) => (!a || s.share > a.share ? s : a), null);
-  const flagsBySeller = new Map<string, typeof sellers.flags>();
-  sellers.flags.forEach((f) => flagsBySeller.set(f.seller, [...(flagsBySeller.get(f.seller) ?? []), f]));
+  const latestWeek = list.reduce((a, d) => (d.row.week > a ? d.row.week : a), "");
+  const pick = (p: ProductId) => startTransition(() => router.push(`/regulator?product=${p}`, { scroll: false }));
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 space-y-6">
@@ -94,55 +208,111 @@ export function RegulatorView({ data }: { data: Item[] }) {
           <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-navy">
             <Lock className="w-3.5 h-3.5" /> {t.regTitle}
           </div>
-          <h1 className="mt-1 text-3xl font-bold tracking-tight">{t.regSummary} {fmtShortDate(row.week)}</h1>
+          <h1 className="mt-1 text-3xl font-bold tracking-tight">{t.regSummary} {fmtShortDate(latestWeek)}</h1>
         </div>
         <button onClick={() => { sessionStorage.removeItem("reg"); setAuthed(false); }}
           className="text-sm text-muted hover:text-ink underline underline-offset-4">{t.logout}</button>
       </div>
 
-      {/* Вкладки товаров */}
-      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5" role="tablist">
-        {data.map((d) => {
-          const st = statusOf(d.row);
-          const old = isStale(d.row, latestWeek);
-          const on = d.product === active;
-          return (
-            <button key={d.product} role="tab" aria-selected={on} onClick={() => setActive(d.product)}
-              className={`flex items-center justify-between gap-3 rounded-xl border bg-surface p-4 text-left transition-colors ${
-                on ? "border-navy ring-1 ring-navy" : "border-line hover:border-muted"}`}>
-              <span className="flex items-center gap-3">
-                <ProductIcon name={PRODUCTS[d.product].icon} className="w-5 h-5 text-navy" />
-                <span className="font-semibold">{lang === "ru" ? PRODUCTS[d.product].ru : PRODUCTS[d.product].uz}</span>
-              </span>
-              <span className="flex items-center gap-2">
-                <span className="text-sm num font-semibold">{old ? "—" : `${Math.round(d.row.art_index * 100)}%`}</span>
-                <span className={`w-3 h-3 rounded-full ${old ? "bg-line" : STATUS_STYLE[st].dot}`} />
-              </span>
-            </button>
-          );
-        })}
-      </div>
+      {/* Нет ML-модели (мало истории) — выбран осторожный, чувствительный неактивен с подписью «для ML мало истории» */}
+      <MethodTabs method={detail.modelRows.length > 0 ? method : "public"} onChange={setMethod} hasModel={detail.modelRows.length > 0} />
+      <ProductList list={list} active={detail.product} method={method} latestWeek={latestWeek} onPick={pick} />
 
+      <div className={`transition-opacity ${pending ? "opacity-50" : ""}`}>
+        {/* key: при смене товара выбранная неделя и окно графика сбрасываются */}
+        <Cabinet key={detail.product} detail={detail} method={method} latestWeek={latestWeek} />
+      </div>
+    </div>
+  );
+}
+
+function Cabinet({ detail, method: wanted, latestWeek }: { detail: Detail; method: Method; latestWeek: string }) {
+  const { lang, t } = useLang();
+  const { product, sellers, card } = detail;
+  // Нет ML-модели (мало истории) — только осторожный коридор
+  const method: Method = wanted === "model" && detail.modelRows.length > 0 ? "model" : "public";
+  const rows = method === "model" ? detail.modelRows : detail.rows;
+  const [week, setWeek] = useState<string | null>(null);
+  const last = rows[rows.length - 1];
+  const row = rows.find((r) => r.week === week) ?? last;
+  const isLast = row.week === last.week;
+  const status = statusOf(row);
+  const stale = isLast && isStale(row, latestWeek);
+  const risk = row.risk ?? (isLast ? row.prob_exit : null);
+  const alert = row.alert_regulator;
+  const reason = (lang === "ru" ? row.anomaly_reason : row.anomaly_reason_uz) || "";
+  // Разбор — за последнюю неделю; для ML-model верх нормы берём из модели, чтобы цифры совпадали с графиком
+  const breakdown = detail.breakdown && (method === "model" ? withHigh(detail.breakdown, last.high) : detail.breakdown);
+  // Крупный продавец без флагов: поясняем, почему доля сама по себе — не флаг
+  const biggest = sellers.shares.reduce<(typeof sellers.shares)[number] | null>((a, s) => (!a || s.share > a.share ? s : a), null);
+  const flagsBySeller = new Map<string, typeof sellers.flags>();
+  sellers.flags.forEach((f) => flagsBySeller.set(f.seller, [...(flagsBySeller.get(f.seller) ?? []), f]));
+
+  return (
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6 min-w-0">
+          {alert && (
+            <div role="alert" className="rounded-xl border border-bad/30 bg-bad-soft px-4 py-3 text-bad">
+              <b>{t.alertLabel}:</b> {alertText(alert, lang)}
+              {" "}<span className="text-sm opacity-80">· {fmtShortDate(row.week)}</span>
+            </div>
+          )}
+
           <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-lg font-semibold">{t.regIndicators}</h2>
-              {stale ? <StaleBadge /> : <StatusBadge status={status} />}
+              <h2 className="text-lg font-semibold">
+                {lang === "ru" ? PRODUCTS[product].ru : PRODUCTS[product].uz} · {t.regWeek} {fmtShortDate(row.week)}
+              </h2>
+              <div className="flex items-center gap-3">
+                {!isLast && (
+                  <button onClick={() => setWeek(null)} className="text-sm text-navy underline underline-offset-4">{t.regLatest}</button>
+                )}
+                {stale ? <StaleBadge /> : <StatusBadge status={status} />}
+              </div>
             </div>
-            <div className="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
               <Metric label={t.price} value={fmtMln(row.price, t, 2)} />
               <Metric label={t.regNorm} value={fmtMln(row.high, t, 2)} />
-              <Metric label={t.indexWord} value={`${(row.art_index * 100).toFixed(1).replace(".", ",")}%`} tone={STATUS_STYLE[status].text} />
-              <Metric label={t.probExit} value={`${Math.round(row.prob_exit * 100)}%`} />
+              <Metric label={t.indexWord} value={pct1(row.art_index)} tone={STATUS_STYLE[status].text} />
+              <Metric label={t.probExit} value={risk == null || Number.isNaN(risk) ? "—" : `${Math.round(risk * 100)}%`} />
+              <Metric label={t.anomaly}
+                value={hasScore(row) ? `${Math.round((row.anomaly_pctl as number) * 100)} / 100` : t.noDigest}
+                tone={hasScore(row) ? ((row.anomaly_pctl as number) >= 0.95 ? "text-bad" : "") : "text-muted text-base"} />
             </div>
-            <div className="mt-3 text-sm text-muted">
-              {t.anomaly}: <b className="text-ink num">{Math.round(row.anomaly_pctl * 100)}</b> / 100
+            {reason && <p className="mt-3 text-sm text-bad">{t.anomaly}: {reason}</p>}
+
+            <div className="mt-6">
+              <PriceChart
+                key={method}
+                hideNote
+                rows={rows}
+                selected={row.week}
+                onSelect={setWeek}
+                below={(axis) => (
+                  <>
+                    {breakdown && (
+                      <div className="mt-6 border-t border-line pt-4">
+                        <h3 className="mb-4 text-lg font-semibold">{t.bdTitle}</h3>
+                        <PriceBreakdown data={breakdown} />
+                      </div>
+                    )}
+                    <div className="mt-6 border-t border-line pt-4">
+                      <h3 className="mb-4 text-lg font-semibold">{t.srcTitle}</h3>
+                      <PriceSources product={product} data={breakdown} />
+                    </div>
+                    <RiskChart rows={rows} axis={axis} selected={row.week} onSelect={setWeek}
+                      note={method === "public" ? t.riskNoData : undefined} />
+                    <AnomalyChart rows={rows} axis={axis} selected={row.week} onSelect={setWeek} />
+                  </>
+                )}
+              />
             </div>
           </section>
 
+          {product !== "ai92" && <CustomsCheck product={product} />}
+
           <section className="rounded-xl border border-line bg-surface p-5 sm:p-6">
-            <h2 className="text-lg font-semibold">{t.sellers}</h2>
+            <h2 className="text-lg font-semibold">{sellers.since ? t.sellersSince(fmtShortDate(sellers.since)) : t.sellers}</h2>
             {sellers.shares.length === 0 ? (
               <p className="mt-3 rounded-lg bg-page px-4 py-3 text-sm text-muted">{t.noSellers}</p>
             ) : (<>
@@ -245,6 +415,5 @@ export function RegulatorView({ data }: { data: Item[] }) {
           </aside>
         )}
       </div>
-    </div>
   );
 }

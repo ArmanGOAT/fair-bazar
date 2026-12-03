@@ -17,11 +17,13 @@ async function get(path) {
 
 const PRODUCTS = Object.keys(await get("/products")); // все товары, которые знает API
 
-const snapshot = { generated_at: new Date().toLocaleDateString("sv-SE") /* местная дата YYYY-MM-DD */, index: {}, cards: {}, sellers: {} };
+const snapshot = { generated_at: new Date().toLocaleDateString("sv-SE") /* местная дата YYYY-MM-DD */, index: {}, index_model: {}, cards: {}, sellers: {} };
 
 for (const product of PRODUCTS) {
   const rows = await get(`/index/${product}?weeks=${WEEKS}`);
   snapshot.index[product] = rows;
+  // Чувствительный коридор (ML пошагово) для кабинета регулятора: весь ряд с 2024 года. Нет модели — пусто.
+  snapshot.index_model[product] = await get(`/index/${product}?weeks=${WEEKS * 2}&method=model`).catch(() => []);
   if (!rows.length) { console.log(`${product}: нет данных`); continue; }
   const week = rows.at(-1).week;
   snapshot.cards[product] = await get(`/cards/${product}/${week}`).catch(() => null);

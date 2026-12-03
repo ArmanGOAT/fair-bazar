@@ -72,8 +72,29 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+# Цена в 5 раз ниже или выше соседних недель — сбой в истории биржи, а не рынок
+# (пшеница 26.08.2024: 120 612 сум/т при ~2,4 млн; АИ-92 06.02.2023: 0,62 млн при ~12,9 млн).
+GLITCH_RATIO = 5.0
+
+
+def drop_price_glitches(df: pd.DataFrame) -> pd.DataFrame:
+    """Убирает недели, где цена отличается от медианы двух соседних недель с каждой стороны в GLITCH_RATIO раз."""
+    df = df.sort_values(["product", "week"]).copy()
+
+    def neighbours(prices: pd.Series) -> pd.Series:
+        before = prices.shift(1).rolling(2, min_periods=1).median()
+        after = prices[::-1].shift(1).rolling(2, min_periods=1).median()[::-1]
+        return pd.concat([before, after], axis=1).median(axis=1)
+
+    ratio = df["price"] / df.groupby("product")["price"].transform(neighbours)
+    glitch = (ratio < 1 / GLITCH_RATIO) | (ratio > GLITCH_RATIO)
+    for _, row in df[glitch].iterrows():
+        print(f"[features] {row['product']} {row['week']:%Y-%m-%d}: цена {row['price']:,.0f} — сбой в истории биржи, неделя убрана")
+    return df[~glitch]
+
+
 def run() -> pd.DataFrame:
-    df = load_table("weekly_quotes")
+    df = drop_price_glitches(load_table("weekly_quotes"))
     if table_exists("deals"):
         df = df.merge(weekly_deals(load_table("deals")), on=["week", "product"], how="left")
     df = add_digests(df)

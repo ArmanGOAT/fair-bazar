@@ -14,7 +14,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
-from src.config import CARDS_DIR, PRODUCTS, VAT_RATE
+from src.config import CARDS_DIR, PRODUCTS, SHARE_DAYS, VAT_RATE
 from src.pipelines.storage import load_table, table_exists
 
 app = FastAPI(title="Fair Bazar API")
@@ -54,11 +54,24 @@ def products():
     return {key: value["name"] for key, value in PRODUCTS.items()}
 
 
+def _index_table(method: str) -> pd.DataFrame | None:
+    """public — осторожный коридор (сайт, канал); model — чувствительный (ML пошагово, кабинет регулятора).
+    Таблицы модели может не быть (старый запуск run_weekly) — тогда None."""
+    if method == "public":
+        return load_table("index_table")
+    if method == "model":
+        return load_table("index_table_model") if table_exists("index_table_model") else None
+    raise HTTPException(422, "method: public или model")
+
+
 @app.get("/index/{product}")
-def index(product: str, weeks: int = 52):
-    """Цена, нормальная цена (коридор) и индекс за последние weeks недель."""
+def index(product: str, weeks: int = 52, method: str = "public"):
+    """Цена, нормальная цена (коридор) и индекс за последние weeks недель.
+    method=model — чувствительный коридор для регулятора; товара без ML-модели там нет (пустой список)."""
     _check_product(product)
-    table = load_table("index_table")
+    table = _index_table(method)
+    if table is None:
+        return []
     rows = table[table["product"] == product].sort_values("week").tail(weeks)
     return _records(rows)
 
@@ -122,8 +135,14 @@ def breakdown(product: str, week: str | None = None):
 
 @app.get("/alerts")
 def alerts(audience: str = "regulator"):
-    """Тревоги последней недели. audience: regulator или public (у public пороги строже)."""
+    """Тревоги последней недели. audience: regulator или public (у public пороги строже).
+    Регулятору — по чувствительному коридору (таблица модели); товары без модели — по осторожному."""
+    if audience not in ("regulator", "public"):
+        raise HTTPException(422, "audience: regulator или public")
     table = load_table("index_table")
+    model = _index_table("model") if audience == "regulator" else None
+    if model is not None:
+        table = pd.concat([model, table[~table["product"].isin(model["product"].unique())]], ignore_index=True)
     latest = table[table["week"] == table["week"].max()]
     return _records(latest[latest[f"alert_{audience}"] != ""])
 
@@ -139,7 +158,18 @@ def seller_flags(product: str):
     return {
         "shares": _records(shares[shares["product"] == product]),
         "flags": _records(flags[flags["product"] == product]),
+        "since": _lots_since(),
     }
+
+
+def _lots_since() -> str | None:
+    """Дата первого лота, если лотов собрано меньше, чем за SHARE_DAYS дней: доли посчитаны за этот срок, а не за 28 дней."""
+    if not table_exists("lots"):
+        return None
+    dates = load_table("lots")["date"]
+    if dates.empty or dates.max() - dates.min() >= pd.Timedelta(days=SHARE_DAYS - 1):
+        return None
+    return dates.min().date().isoformat()
 
 
 def _short(text: str, limit: int = 90) -> str:
